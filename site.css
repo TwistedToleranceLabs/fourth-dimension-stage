@@ -209,6 +209,11 @@ main:has(> .white:last-child) + .next{background:var(--black);color:var(--white)
 .way:nth-of-type(even) :checked~b{color:var(--purple)}
 .way :checked~span{color:var(--white)}
 .way:has(:focus-visible){outline:3px solid var(--white);outline-offset:4px}
+.tick{display:flex;align-items:center;gap:14px;min-height:48px}.tick label{margin:0;padding:12px 0;cursor:pointer}
+.tick input{flex:none;width:28px;height:28px;min-height:0;padding:0;cursor:pointer;display:grid;place-items:center}
+.tick input::after{content:"";width:7px;height:13px;margin-top:-3px;border:solid #050505;border-width:0 3px 3px 0;rotate:45deg;opacity:0}
+.tick input:checked{background:var(--orange);border-color:var(--orange)}.tick input:checked::after{opacity:1}
+.tick input[aria-invalid=true]:not(:checked){outline:3px solid var(--orange);outline-offset:3px}
 .join-us .btn{background:var(--purple);color:var(--black)}
 .join-us .btn:hover,.join-us .btn:focus-visible{background:var(--orange);color:var(--black)}
 @media(max-width:860px){.aud{height:calc(74px + 92vw);min-height:0}.aud>img{top:auto;height:92vw}.join-us{grid-template-columns:minmax(0,1fr)}.way b{font-size:min(20.5vw,150px)}}

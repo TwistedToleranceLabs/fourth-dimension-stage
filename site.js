@@ -345,7 +345,7 @@ document.addEventListener('click', e => { if (e.target.nodeName === 'DIALOG' && 
 /* ---------- forms write the email; the visitor sends it ---------- */
 $$('form[data-kind]').forEach(f => {
   const key = 'fd-' + f.dataset.kind, note = $('.note', f), fields = $$('input,textarea,select', f);
-  try { const s = JSON.parse(sessionStorage.getItem(key) || '{}'); fields.forEach(i => { if (s[i.name]) i.type === 'radio' ? i.checked = i.value === s[i.name] : i.value = s[i.name]; }); } catch {}
+  try { const s = JSON.parse(sessionStorage.getItem(key) || '{}'); fields.forEach(i => { if (s[i.name]) /radio|checkbox/.test(i.type) ? i.checked = i.value === s[i.name] : i.value = s[i.name]; }); } catch {}
   const parts = $$('[data-for]', f), pick = () => parts.forEach(p => { p.hidden = p.disabled = p.dataset.for !== f.elements.kind.value; });
   if (parts.length) {
     const go = () => { const r = $$('[name=kind]', f).find(r => '#' + r.value === location.hash); if (r) { r.checked = true; requestAnimationFrame(() => f.scrollIntoView({ block: 'start' })); } pick(); }; go(); addEventListener('hashchange', go);
@@ -355,10 +355,10 @@ $$('form[data-kind]').forEach(f => {
   f.addEventListener('submit', e => {
     e.preventDefault(); let bad;
     fields.forEach(i => { if (i.type === 'radio') return; const no = !i.checkValidity(); i.setAttribute('aria-invalid', no); if (no) bad ??= i; });
-    if (bad) { note.textContent = bad.type === 'email' ? 'Please enter a complete email address.' : bad.name === 'name' ? 'Please enter your name.' : `Please fill in “${bad.labels[0].textContent}”.`; bad.focus(); return; }
+    if (bad) { note.textContent = bad.type === 'email' ? 'Please enter a complete email address.' : bad.name === 'name' ? 'Please enter your name.' : bad.type === 'checkbox' ? 'Please confirm that you’re 18 or older.' : `Please fill in “${bad.labels[0].textContent}”.`; bad.focus(); return; }
     const d = Object.fromEntries(new FormData(f)), list = f.dataset.kind === 'list', join = f.dataset.kind === 'join';
     const subject = join ? { audition: `Audition inquiry: ${d.name}`, idea: `An idea from ${d.name}`, stage: `A stage for Fourth Dimension: ${d.venue}` }[d.kind] : list ? 'Please add me to your list' : `Booking inquiry: ${d.type}`;
-    const body = join ? fields.filter(i => i.type !== 'radio' && !i.matches(':disabled') && i.value.trim()).map(i => `${i.labels[0].textContent}: ${i.value.trim()}`).join('\n\n') : list ? `Please email me at ${d.email} when the next show is announced.` : [`Name: ${d.name}`, `Email: ${d.email}`, `Event: ${d.type}`, `Date: ${d.date || 'open'}`, `Place: ${d.place || 'open'}`, '', d.more].join('\n');
+    const body = join ? fields.filter(i => i.type !== 'radio' && !i.matches(':disabled') && (i.type !== 'checkbox' || i.checked) && i.value.trim()).map(i => `${i.labels[0].textContent}: ${i.value.trim()}`).join('\n\n') : list ? `Please email me at ${d.email} when the next show is announced.` : [`Name: ${d.name}`, `Email: ${d.email}`, `Event: ${d.type}`, `Date: ${d.date || 'open'}`, `Place: ${d.place || 'open'}`, '', d.more].join('\n');
     note.textContent = `Your email app should open with the message written, ready for you to send. If it doesn’t, write to ${EMAIL}.`;
     location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   });
