@@ -7,11 +7,13 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const EMAIL = 'fourthdimensiontapco@gmail.com';
 
 /* ------------------------------------------------------------------
-   FD Contretemps. Each letter stands on its heels (STEP 0) or its toes
-   (STEP 1). The class "up" lifts a letter; the stylesheet does the move.
+   FD Fourth, drawn from the company's logo. At STEP 0 a letter is the
+   logo's own; -1 drops its weight to the heel, +1 lifts it to the toe.
+   WIDE opens it out. BOLD runs from the logo's FOURTH to its DIMENSION.
+   The class "up" moves a letter off the logo; the stylesheet does it.
    ------------------------------------------------------------------ */
 const pairs = new Map(), ruler = document.createElement('span');
-ruler.style.cssText = 'position:absolute;left:0;top:-9999px;white-space:pre;visibility:hidden;font:1000px Contretemps';
+ruler.style.cssText = 'position:absolute;left:0;top:-9999px;white-space:pre;visibility:hidden;font:1000px Fourth;font-variation-settings:"WIDE" .5,"BOLD" 1';
 const wide = s => { if (!pairs.has(s)) { ruler.textContent = s; pairs.set(s, ruler.getBoundingClientRect().width); } return pairs.get(s); };
 const kern = (a, b) => (wide(a + b) - wide(a) - wide(b)) / 1000;
 const titles = [];
@@ -40,39 +42,109 @@ const setType = el => {
   if (el.dataset.fit !== undefined) fit(t);
   return t;
 };
+/* A line keeps to the narrower letter while it can. Once it is as tall as it may be, the letters open out to fill the width. */
 const fit = t => {
-  const W = t.el.clientWidth; if (!W) return;
-  const each = t.el.dataset.fit === 'each', rows = $$('.row', t.show); rows.forEach(r => { r.style.fontSize = ''; });
-  t.el.style.fontSize = '100px';
-  const need = rows.map(r => r.getBoundingClientRect().width / 100), most = Math.max(...need), cap = +((innerWidth <= 860 && t.el.dataset.maxSmall) || t.el.dataset.max || 0) * innerHeight / 100 / .7;
-  if (each) { t.el.style.fontSize = '10px'; rows.forEach((r, i) => { let s = W / need[i]; if (cap) s = Math.min(s, cap); r.style.fontSize = s / 10 + 'em'; }); const o = t.el.over_; if (o) { o.style.fontSize = '10px'; $$('.row', o).forEach((r, i) => { r.style.fontSize = rows[i].style.fontSize; }); } }
-  else { let s = W / most; if (cap) s = Math.min(s, cap / rows.length); t.el.style.fontSize = s + 'px'; if (t.el.over_) t.el.over_.style.fontSize = s + 'px'; }
+  const NARROW = +t.el.dataset.open || .42;
+  const W = t.el.clientWidth; if (!W || t.duet) return;
+  const each = t.el.dataset.fit === 'each', rows = $$('.row', t.show), over = t.el.over_ ? $$('.row', t.el.over_) : [];
+  rows.forEach(r => { r.style.fontSize = ''; }); t.el.style.fontSize = '100px'; t.letters.forEach(l => { l.style.transition = 'none'; });
+  const at = w => { t.el.style.setProperty('--wd', w); return rows.map(r => r.getBoundingClientRect().width / 100); }, lo = at(NARROW), hi = at(1);
+  const cap = +((innerWidth <= 860 && t.el.dataset.maxSmall) || t.el.dataset.max || 0) * innerHeight / 100 / .7, tall = cap ? (each ? cap : cap / rows.length) : Infinity;
+  const open = (i, s) => clamp(NARROW + (W / s - lo[i]) / (hi[i] - lo[i]) * (1 - NARROW), NARROW, 1);
+  t.el.style.removeProperty('--wd');
+  if (each) { t.el.style.fontSize = '10px'; if (t.el.over_) t.el.over_.style.fontSize = '10px'; rows.forEach((r, i) => { const s = Math.min(W / lo[i], tall); [r, over[i]].forEach(x => { if (x) { x.style.fontSize = s / 10 + 'em'; x.style.setProperty('--wd', open(i, s).toFixed(3)); } }); }); }
+  else { const s = Math.min(W / Math.max(...lo), tall), w = Math.min(...rows.map((_, i) => open(i, s))).toFixed(3); [t.el, t.el.over_].forEach(x => { if (x) { x.style.fontSize = s + 'px'; x.style.setProperty('--wd', w); } }); }
+  t.show.offsetWidth; t.letters.forEach(l => { l.style.transition = ''; });
 };
+/* ------------------------------------------------------------------
+   The opening duet. One word comes home to the logo, in the logo's own
+   letters and color, and stands tall. The other opens out, turns white
+   and dances. Then they trade, on one clock. The height is shared: what
+   one gives up, the other takes.
+   ------------------------------------------------------------------ */
+const CYCLE = 15, GAP = .042;
 /* a phrase, not a loop of equal beats: which letters change foot, and how long to wait after */
 const PHRASE = [[[0, 7], 260], [[3], 130], [[4], 130], [[9, 1], 420], [[11], 200], [[13, 6], 200], [[2, 10], 520], [[5], 120], [[8], 120], [[12], 120], [[14, 3], 640]];
-const dance = ts => {
+const duet = ([a, b]) => {
+  const ease = x => { x = clamp(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };
+  const gauge = (ch, w, k) => { ruler.style.fontVariationSettings = `"WIDE" ${w},"BOLD" ${k}`; ruler.textContent = ch; return ruler.getBoundingClientRect().width / 1000; };
+  const seen = {}, size = ch => seen[ch] ??= [[gauge(ch, 0, 0), gauge(ch, 1, 0)], [gauge(ch, 0, 1), gauge(ch, 1, 1)]];      // [bold][wide], in em
+  const keep = ruler.style.fontVariationSettings;
+  const word = (t, home, away) => ({ t, home, away, els: t.letters.map((el, i) => ({ el, em: size(el.textContent), foot: i % 2 ? -1 : 1, s: 0, v: 0, kick: 0, was: '' })) });
+  const A = word(a, 0, .86), B = word(b, 1, 1); ruler.style.fontVariationSettings = keep;
+  [a, b].forEach(t => { t.duet = true; t.el.classList.add('duet'); });
+  const adv = (l, w, k) => { const n = l.em[0][0] + (l.em[1][0] - l.em[0][0]) * k, m = l.em[0][1] + (l.em[1][1] - l.em[0][1]) * k; return n + (m - n) * w; };
+  const sum = (x, w, k) => x.els.reduce((n, l) => n + adv(l, w, k), 0);
+  let W, room;
+  const plan = () => {
+    const hero = a.el.closest('.scene'); W = a.el.clientWidth;
+    [a, b].forEach(t => { t.el.style.translate = ''; });
+    const top = parseFloat(getComputedStyle(a.el).top), foot = parseFloat(getComputedStyle(b.el).bottom); room = hero.clientHeight - top - foot - hero.clientHeight * GAP;
+    const least = x => .7 * W / sum(x, 1, x.away), both = least(A) + least(B); if (both > room * .9) W *= room * .9 / both;
+    let fill = 0; do { for (const x of [A, B]) { x.full = .7 * W / sum(x, 0, x.home); x.min = .7 * W / sum(x, 1, x.away); x.max = .7 * W / sum(x, .62, x.away); }   // on very wide windows the line stops short rather than thin out
+      fill = (room - B.min) / A.full; if (fill < .76) W *= .97; } while (fill < .76);
+    A.hi = Math.min(A.full, room - B.min); B.hi = Math.min(B.full, room - A.min);
+    A.lo = clamp(room - B.hi, A.min, A.max); B.lo = clamp(room - A.hi, B.min, B.max);
+  };
+  const set = (x, q) => {                                       // q: 1 is the logo, 0 is fully away from it
+    const h = x.lo + (x.hi - x.lo) * q, size = h / .7, k = x.away + (x.home - x.away) * q, loose = 1 - q, els = x.els, need = W / size;
+    const lean = els.map(l => clamp(l.s, -1, 1) * l.foot * .16 * loose);          // a stamping letter takes room from its neighbors
+    const n0 = sum(x, 0, k), n1 = sum(x, 1, k), swing = els.reduce((n, l, i) => n + (adv(l, 1, k) - adv(l, 0, k)) * lean[i], 0);
+    const w = clamp((need - n0 - swing) / (n1 - n0), 0, 1) * Math.min(1, loose * 1.6), own = els.map((l, i) => clamp(w + lean[i], 0, 1));
+    const wide = els.map((l, i) => adv(l, own[i], k)), air = (need - wide.reduce((n, v) => n + v, 0)) / (els.length - 1);
+    const fs = size.toFixed(1) + 'px'; if (x.fs !== fs) x.t.el.style.fontSize = x.fs = fs;
+    let at = 0;
+    els.forEach((l, i) => {
+      const step = clamp(l.s * loose + l.kick, -1, 1), v = `"STEP" ${step.toFixed(3)},"WIDE" ${own[i].toFixed(3)},"BOLD" ${k.toFixed(3)}`, p = `translateX(${(at * size).toFixed(1)}px)`, both = v + p;
+      if (l.was !== both) { l.was = both; l.el.style.fontVariationSettings = v; l.el.style.transform = p; } at += wide[i] + air;
+    });
+    const hue = (q * 100).toFixed(1) + '%'; if (x.hue !== hue) x.t.el.style.setProperty('--home', x.hue = hue);
+  };
+  const home = t => { const u = ((t / CYCLE) % 1 + 1) % 1; return u < .27 ? 1 : u < .5 ? 1 - ease((u - .27) / .23) : u < .77 ? 0 : ease((u - .77) / .23); };
+  plan();
+  const still = () => { set(A, 1); set(B, 0); };
+  const all = [...A.els, ...B.els]; all.forEach((l, i) => { l.to = [1, -1][i % 2]; l.s = l.to; });
+  addEventListener('resize', () => { plan(); if (calm.matches) still(); });
+  if (calm.matches) { all.forEach(l => { l.s = 0; }); still(); return; }
+  let on = true, clock = 0, last = 0, beat = 0, next = 1.2;
+  new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) { last = 0; requestAnimationFrame(frame); } }).observe(a.el.closest('.scene'));
+  a.el.closest('.scene').addEventListener('pointerover', e => { const l = all.find(x => x.el === e.target); if (l && e.pointerType !== 'touch') { l.kick = l.s > 0 ? -1 : 1; l.held = .35; } });
+  const frame = now => {
+    if (!on) return; const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; clock += dt;
+    while (clock > next) { const [who, wait] = PHRASE[beat++ % PHRASE.length]; who.forEach(k => { if (all[k]) all[k].to *= -1; }); next += wait / 1000; }
+    for (const l of all) {                                      // each letter lands on its foot with a small bounce
+      l.v += ((l.to - l.s) * 190 - l.v * 17) * dt; l.s += l.v * dt;
+      if (l.kick) { if ((l.held -= dt) < 0) l.kick *= Math.exp(-dt * 7); if (Math.abs(l.kick) < .01) l.kick = 0; }
+    }
+    set(A, home(clock)); set(B, home(clock + CYCLE / 2)); requestAnimationFrame(frame);
+  };
+  set(A, 1); set(B, 0); requestAnimationFrame(frame);
+};
+/* the footer's name keeps a lighter time: one letter up and down at a time, and nothing runs while it is off screen */
+const SOFT = [0, 8, 3, 11, 5, 13, 2, 9, 6, 14, 4, 10, 1, 12, 7];
+const tread = t => {
   if (calm.matches) return;
-  const all = ts.flatMap(t => t.letters); let i = 0, on = true;
-  new IntersectionObserver(([e]) => { on = e.isIntersecting; }).observe(ts[0].el);
-  const go = () => { const [who, wait] = PHRASE[i++ % PHRASE.length]; if (on && !document.hidden) who.forEach(k => all[k]?.classList.toggle('up')); setTimeout(go, wait); };
-  setTimeout(go, 1500);
+  let i = 0, timer = 0;
+  const go = () => { const l = t.letters[SOFT[i++ % SOFT.length]]; if (l && !document.hidden) { l.classList.add('up'); setTimeout(() => l.classList.remove('up'), 560); } timer = setTimeout(go, i % 4 ? 480 : 1100); };
+  new IntersectionObserver(es => { clearTimeout(timer); if (es.at(-1).isIntersecting) timer = setTimeout(go, 1800); }, { threshold: .35 }).observe(t.el);     // waits for the landing to finish
 };
 /* other titles come down off their toes, one letter after another, when you reach them */
 const land = new IntersectionObserver(es => es.forEach(e => {
   if (!e.isIntersecting) return; land.unobserve(e.target);
   e.target.type_.letters.forEach((l, i) => setTimeout(() => l.classList.remove('up'), 160 + i * 46));
 }), { threshold: .35 });
-const typeReady = Promise.race([document.fonts.load('100px Contretemps', 'FD'), new Promise(r => setTimeout(r, 3500))]).then(() => {
+const typeReady = Promise.race([document.fonts.load('100px Fourth', 'FD'), new Promise(r => setTimeout(r, 3500))]).then(() => {
   document.body.append(ruler);
   $$('.T:not(.copy)').forEach(el => { const t = setType(el); titles.push(t); if (!calm.matches && el.dataset.still === undefined && el.dataset.dance === undefined) { t.letters.forEach(l => l.classList.add('up')); land.observe(el); } });
   document.documentElement.classList.add('ready');
-  const open = $('.open'); if (open && !calm.matches) { titles.forEach(t => { if (t.el.closest('.open')) t.letters.forEach(l => { l.style.opacity = 0; }); }); const all = titles.filter(t => t.el.closest('.open')).flatMap(t => t.letters); all.forEach((l, i) => setTimeout(() => { l.style.opacity = ''; l.classList.toggle('up'); setTimeout(() => l.classList.toggle('up'), 210); }, 180 + i * 88 + (i % 3 === 2 ? 70 : 0))); setTimeout(() => open.classList.add('lights'), 420); } else open?.classList.add('lights');
-  const d = titles.filter(t => t.el.dataset.dance !== undefined); if (d.length) dance(d);
+  const open = $('.open'); if (open && !calm.matches) { titles.forEach(t => { if (t.el.closest('.open')) t.letters.forEach(l => { l.style.opacity = 0; }); }); const all = titles.filter(t => t.el.closest('.open')).flatMap(t => t.letters); all.forEach((l, i) => setTimeout(() => { l.style.opacity = ''; }, 180 + i * 88 + (i % 3 === 2 ? 70 : 0))); setTimeout(() => open.classList.add('lights'), 420); } else open?.classList.add('lights');
+  const d = titles.filter(t => t.el.dataset.dance !== undefined); if (d.length === 2) duet(d);
+  const sign = titles.find(t => t.el.closest('.end')); if (sign) tread(sign);
   let w = innerWidth;
   addEventListener('resize', () => { if (innerWidth === w) return; const cross = (w < 760) !== (innerWidth < 760); w = innerWidth; titles.forEach(t => { if (cross && t.el.dataset.small) { t.el.textContent = t.text; Object.assign(t, setType(t.el)); } else if (t.el.dataset.fit !== undefined) fit(t); }); regather(); drift(); });
 });
 /* touch a letter and it changes foot */
-document.addEventListener('pointerover', e => { const l = e.target.closest?.('.l'); if (l && !calm.matches && e.pointerType !== 'touch') l.classList.toggle('up'); });
+document.addEventListener('pointerover', e => { const l = e.target.closest?.('.l'); if (l && !calm.matches && e.pointerType !== 'touch' && !l.closest('.duet')) l.classList.toggle('up'); });
 
 /* ---------- depth: letters drift inside the photograph as you scroll ---------- */
 const scenes = $$('.scene').map(el => ({ el, parts: $$('[data-depth]', el) }));
@@ -81,14 +153,43 @@ const drift = () => {
   if (calm.matches) return;
   for (const s of scenes) { const r = s.el.getBoundingClientRect(); if (r.bottom < -100 || r.top > innerHeight + 100) continue; const p = (r.top + r.height / 2 - innerHeight / 2) / innerHeight; for (const x of s.parts) x.style.translate = `0 ${(p * +x.dataset.depth).toFixed(1)}px`; }
 };
+/* ---------- the welcome: purple runs through the sentence at reading pace, orange follows as it leaves the top, and both run back ---------- */
+const hello = $('.hello h2'), meet = $('.hello .go');
+const words = hello ? hello.textContent.trim().split(/\s+/).map(w => { const s = document.createElement('span'); s.textContent = w; return s; }) : [];
+if (hello) hello.replaceChildren(...words.flatMap((s, i) => i ? [' ', s] : [s]));
+const read = () => {
+  if (!hello) return;
+  const r = hello.getBoundingClientRect(), soft = 7;     // how many words the color is spread across at once
+  const gone = (innerHeight * .8 - r.top) / (innerHeight * .4 + r.height / 2), p = clamp(gone, 0, 1) * (words.length + soft);
+  meet?.style.setProperty('--lit', (clamp((gone - .9) / .35, 0, 1) * 100).toFixed(1) + '%');     // the link picks up in orange as the purple finishes
+  const start = Math.min(innerHeight * .17, innerHeight * .4 - r.height / 2), o = clamp((start - r.top) / (start + r.height * .6), 0, 1) * (words.length + soft);     // orange waits for the purple to finish, and reaches each line before it leaves the screen
+  words.forEach((s, i) => { s.style.setProperty('--lit', (clamp((p - i) / soft, 0, 1) * 100).toFixed(1) + '%'); s.style.setProperty('--warm', (clamp((o - i) / soft, 0, 1) * 100).toFixed(1) + '%'); });
+};
+read(); addEventListener('resize', read);
 let due = false;
-addEventListener('scroll', () => { if (!due) { due = true; requestAnimationFrame(() => { due = false; drift(); turn(); }); } }, { passive: true });
+addEventListener('scroll', () => { if (!due) { due = true; requestAnimationFrame(() => { due = false; drift(); turn(); read(); }); } }, { passive: true });
 
 /* ---------- the wheel: time turns, the hand stands still ---------- */
 const wheel = $('.wheel'); let turn = () => {}, at = -1;
 if (wheel) {
   const shows = $$('article', wheel), faces = $$('.face > .art', wheel), disc = $('.disc', wheel), marks = $$('.disc .show', wheel), steps = $$('.steps button', wheel);
-  const angle = shows.map(a => +a.dataset.angle); let now = null, goal = 0, raf = 0;
+  const angle = shows.map(a => +a.dataset.angle); let now = null, goal = 0, raf = 0, beat = [0, 0];
+  /* the years fill digit by digit as they come round to the hand, in whichever logo color the title isn't using, and drain to white once past it */
+  const years = $$('.disc text', wheel).map(t => {
+    const digits = [...t.textContent.trim()].map(c => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); s.textContent = c; return s; });
+    t.replaceChildren(...digits); return { digits, angle: +t.parentNode.getAttribute('transform').match(/rotate\(([-\d.]+)/)[1] };
+  });
+  const date = () => {
+    const [i, f] = beat, base = innerWidth > 860 ? 90 : 180, soft = 2;
+    for (const y of years) {
+      const rel = (y.angle + now - base + 900) % 360 - 180, n = y.digits.length + soft, come = clamp((rel + 79) / 14, 0, 1) * n, go = clamp((rel - 12) / 28, 0, 1) * n;     // degrees from the hand: minus is still on its way
+      y.digits.forEach((d, k) => {
+        const show = i && f < .03 + k * .05 ? i - 1 : i;     // the color changes hands one digit at a time, along with the title
+        d.style.setProperty('--hue', show % 2 ? 'var(--orange)' : 'var(--purple)');
+        d.style.setProperty('--lit', ((clamp((come - k) / soft, 0, 1) - clamp((go - k) / soft, 0, 1)) * 100).toFixed(1) + '%');
+      });
+    }
+  };
   const put = i => {
     if (i === at) return; at = i;
     [shows, faces, marks, steps].forEach(set => set.forEach((x, k) => x.classList.toggle('on', k === i)));
@@ -96,10 +197,12 @@ if (wheel) {
     const t = $('.T', shows[i])?.type_; if (t && !calm.matches) { t.letters.forEach(l => l.classList.add('up')); requestAnimationFrame(() => t.letters.forEach((l, k) => setTimeout(() => l.classList.remove('up'), 90 + k * 42))); }
   };
   wheel.classList.add('live');
-  const swing = () => { raf = 0; now += (goal - now) * (calm.matches ? 1 : .13); if (Math.abs(goal - now) < .03) now = goal; disc.style.rotate = now.toFixed(2) + 'deg'; if (now !== goal) raf = requestAnimationFrame(swing); };
+  const swing = () => { raf = 0; now += (goal - now) * (calm.matches ? 1 : .13); if (Math.abs(goal - now) < .03) now = goal; disc.style.rotate = now.toFixed(2) + 'deg'; date(); if (now !== goal) raf = requestAnimationFrame(swing); };
   turn = () => {
     const r = wheel.getBoundingClientRect(), n = shows.length, u = clamp(-r.top / (r.height - innerHeight), 0, .9999) * n, i = Math.floor(u), f = u - i, base = innerWidth > 860 ? 90 : 180;
-    put(i); const e = f < .62 || i === n - 1 ? 0 : (f - .62) / .38, k = e * e * (3 - 2 * e) * .5;     // rests on a show, then starts to pull away
+    beat = [i, f]; put(i); const ls = $('.T', shows[i])?.type_?.letters ?? [], soft = 4, ink = clamp(f / .28, 0, 1) * (ls.length + soft);
+    ls.forEach((l, k) => l.style.setProperty('--lit', (clamp((ink - k) / soft, 0, 1) * 100).toFixed(1) + '%'));     // color runs through the title as its show settles
+    const e = f < .62 || i === n - 1 ? 0 : (f - .62) / .38, k = e * e * (3 - 2 * e) * .5;     // rests on a show, then starts to pull away
     const from = base - angle[i], to = i < n - 1 ? base - angle[i + 1] : from; goal = from + (to - from) * k; now ??= goal; if (!raf) raf = requestAnimationFrame(swing);
   };
   steps.forEach((m, i) => m.addEventListener('click', () => { const top = wheel.getBoundingClientRect().top + scrollY, run = wheel.offsetHeight - innerHeight; scrollTo({ top: top + run * (i + .3) / shows.length, behavior: calm.matches ? 'auto' : 'smooth' }); }));
@@ -181,8 +284,37 @@ $('.shut', sheet).addEventListener('click', () => sheet.close());
 const cast = $('.names');
 if (cast) {
   const names = $$('a', cast), shots = $$('.portrait img'), line = $('.portrait p');
-  const step = i => { names.forEach((n, k) => n.classList.toggle('on', k === i)); shots.forEach((n, k) => n.classList.toggle('on', k === i)); line.textContent = names[i].dataset.line; };
+  let cur = 0;
+  const step = i => {
+    if (i === cur) return; const left = names[cur]; cur = i;
+    if (!calm.matches) { left.classList.add('was'); setTimeout(() => left.classList.remove('was'), 320); }     // the name you leave turns purple before it settles
+    names.forEach((n, k) => n.classList.toggle('on', k === i)); shots.forEach((n, k) => n.classList.toggle('on', k === i)); line.textContent = names[i].dataset.line; };
   names.forEach((n, i) => { n.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') step(i); }); n.addEventListener('focus', () => step(i)); });
+  /* a purple wave crosses the names as they pass the middle of the screen, lifting letters onto their toes */
+  let wave = [];
+  const plot = () => { const r = cast.getBoundingClientRect(); if (r.width) wave.forEach(w => { const b = w.el.getBoundingClientRect(); w.s = .3 * (b.left - r.left) / r.width + .7 * (b.top - r.top) / r.height; }); };
+  const roll = $('.roll'), cards = $$('a', roll);
+  const sway = () => {
+    const r = cast.getBoundingClientRect();
+    if (r.width && r.bottom > -100 && r.top < innerHeight + 100) {
+      const crest = clamp((innerHeight - r.top) / (innerHeight * .85 + r.height), 0, 1) * 1.4 - .2;
+      for (const w of wave) { const lit = clamp((.2 - Math.abs(w.s - crest)) / .1, 0, 1); w.el.style.setProperty('--lit', (lit * 100).toFixed(1) + '%'); w.el.classList.toggle('up', lit > .5 && !calm.matches); }
+    }
+    if (roll.offsetWidth) cards.forEach(a => { const b = a.getBoundingClientRect(), seen = (Math.min(b.right, innerWidth) - Math.max(b.left, 0)) / b.width; a.style.setProperty('--lit', (clamp((seen - .3) / .7, 0, 1) * 100).toFixed(1) + '%'); });     // on phones, each name fills as its card comes in
+  };
+  let swaying = false; const ask = () => { if (!swaying) { swaying = true; requestAnimationFrame(() => { swaying = false; sway(); }); } };
+  typeReady.then(() => {
+    names.forEach(n => {
+      const text = n.textContent.trim(); let last = '', i = 0; n.ariaLabel = text;
+      n.replaceChildren(...[...text].map(ch => {
+        if (ch === ' ') { last = ''; return ' '; }
+        const el = document.createElement('span'); el.className = 'c'; el.textContent = ch; el.style.setProperty('--i', i++);
+        if (last) { const k = kern(last, ch); if (Math.abs(k) > .002) el.style.marginLeft = k.toFixed(3) + 'em'; }
+        last = ch; wave.push({ el, s: 0 }); return el;
+      }));
+    });
+    plot(); sway(); addEventListener('scroll', ask, { passive: true }); roll.addEventListener('scroll', ask, { passive: true }); addEventListener('resize', () => { plot(); ask(); });
+  });
 }
 
 /* ---------- classes ---------- */
@@ -190,9 +322,12 @@ const data = $('#classes');
 if (data && $('#today')) {
   const all = JSON.parse(data.textContent), order = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   let i = new Date().getDay(); while (!all.some(c => c.day === order[i])) i = (i + 1) % 7;
+  const tier = b => /beginner/i.test(b) && !/intermediate/i.test(b) ? 'new' : /advanced/i.test(b) ? 'pro' : 'mid';     // same levels as the class list
   $('#today-h').textContent = `${order[i]} classes`;
-  $('#today').replaceChildren(...all.filter(c => c.day === order[i]).map(c => { const li = document.createElement('li'); for (const [t, k] of [['span', 't'], ['b', 'b'], ['span', 'w']]) { const n = document.createElement(t); n.textContent = c[k]; li.append(n); } return li; }));
+  $('#today').replaceChildren(...all.filter(c => c.day === order[i]).map(c => { const li = document.createElement('li'); for (const [t, k] of [['span', 't'], ['b', 'b'], ['span', 'w']]) { const n = document.createElement(t); n.textContent = c[k]; li.append(n); } li.dataset.tint = tier(c.b); return li; }));
 }
+const tint = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('on', e.isIntersecting || e.boundingClientRect.top < innerHeight / 2)), { rootMargin: '0px 0px -18% 0px' });
+$$('[data-tint]').forEach(x => tint.observe(x));
 const picks = $$('.pick input');
 const sift = () => {
   const lv = $('[name=level]:checked').value, dy = $('[name=day]:checked').value; let n = 0;
@@ -210,15 +345,20 @@ document.addEventListener('click', e => { if (e.target.nodeName === 'DIALOG' && 
 /* ---------- forms write the email; the visitor sends it ---------- */
 $$('form[data-kind]').forEach(f => {
   const key = 'fd-' + f.dataset.kind, note = $('.note', f), fields = $$('input,textarea,select', f);
-  try { const s = JSON.parse(sessionStorage.getItem(key) || '{}'); fields.forEach(i => { if (s[i.name]) i.value = s[i.name]; }); } catch {}
+  try { const s = JSON.parse(sessionStorage.getItem(key) || '{}'); fields.forEach(i => { if (s[i.name]) i.type === 'radio' ? i.checked = i.value === s[i.name] : i.value = s[i.name]; }); } catch {}
+  const parts = $$('[data-for]', f), pick = () => parts.forEach(p => { p.hidden = p.disabled = p.dataset.for !== f.elements.kind.value; });
+  if (parts.length) {
+    const go = () => { const r = $$('[name=kind]', f).find(r => '#' + r.value === location.hash); if (r) { r.checked = true; requestAnimationFrame(() => f.scrollIntoView({ block: 'start' })); } pick(); }; go(); addEventListener('hashchange', go);
+    f.addEventListener('change', e => { if (e.target.name === 'kind') { pick(); fields.forEach(i => i.removeAttribute('aria-invalid')); note.textContent = ''; } });
+  }
   f.addEventListener('input', () => { try { sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(new FormData(f)))); } catch {} });
   f.addEventListener('submit', e => {
     e.preventDefault(); let bad;
-    fields.forEach(i => { const no = !i.checkValidity(); i.setAttribute('aria-invalid', no); if (no) bad ??= i; });
-    if (bad) { note.textContent = bad.type === 'email' ? 'Please enter a complete email address.' : 'Please enter your name.'; bad.focus(); return; }
-    const d = Object.fromEntries(new FormData(f)), list = f.dataset.kind === 'list';
-    const subject = list ? 'Please add me to your list' : `Booking inquiry: ${d.type}`;
-    const body = list ? `Please email me at ${d.email} when the next show is announced.` : [`Name: ${d.name}`, `Email: ${d.email}`, `Event: ${d.type}`, `Date: ${d.date || 'open'}`, `Place: ${d.place || 'open'}`, '', d.more].join('\n');
+    fields.forEach(i => { if (i.type === 'radio') return; const no = !i.checkValidity(); i.setAttribute('aria-invalid', no); if (no) bad ??= i; });
+    if (bad) { note.textContent = bad.type === 'email' ? 'Please enter a complete email address.' : bad.name === 'name' ? 'Please enter your name.' : `Please fill in “${bad.labels[0].textContent}”.`; bad.focus(); return; }
+    const d = Object.fromEntries(new FormData(f)), list = f.dataset.kind === 'list', join = f.dataset.kind === 'join';
+    const subject = join ? { audition: `Audition inquiry: ${d.name}`, idea: `An idea from ${d.name}`, stage: `A stage for Fourth Dimension: ${d.venue}` }[d.kind] : list ? 'Please add me to your list' : `Booking inquiry: ${d.type}`;
+    const body = join ? fields.filter(i => i.type !== 'radio' && !i.matches(':disabled') && i.value.trim()).map(i => `${i.labels[0].textContent}: ${i.value.trim()}`).join('\n\n') : list ? `Please email me at ${d.email} when the next show is announced.` : [`Name: ${d.name}`, `Email: ${d.email}`, `Event: ${d.type}`, `Date: ${d.date || 'open'}`, `Place: ${d.place || 'open'}`, '', d.more].join('\n');
     note.textContent = `Your email app should open with the message written, ready for you to send. If it doesn’t, write to ${EMAIL}.`;
     location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   });
