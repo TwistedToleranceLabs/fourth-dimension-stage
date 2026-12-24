@@ -4,7 +4,6 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const EMAIL = 'fourthdimensiontapco@gmail.com';
 
 /* ------------------------------------------------------------------
    FD Fourth, drawn from the company's logo. At STEP 0 a letter is the
@@ -352,15 +351,6 @@ $$('form[data-kind]').forEach(f => {
     f.addEventListener('change', e => { if (e.target.name === 'kind') { pick(); fields.forEach(i => i.removeAttribute('aria-invalid')); note.textContent = ''; } });
   }
   f.addEventListener('input', () => { try { sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(new FormData(f)))); } catch {} });
-  f.addEventListener('submit', e => {
-    e.preventDefault(); let bad;
-    fields.forEach(i => { if (i.type === 'radio') return; const no = !i.checkValidity(); i.setAttribute('aria-invalid', no); if (no) bad ??= i; });
-    if (bad) { note.textContent = bad.type === 'email' ? 'Please enter a complete email address.' : bad.name === 'name' ? 'Please enter your name.' : bad.type === 'checkbox' ? 'Please confirm that you’re 18 or older.' : `Please fill in “${bad.labels[0].textContent}”.`; bad.focus(); return; }
-    const d = Object.fromEntries(new FormData(f)), list = f.dataset.kind === 'list', join = f.dataset.kind === 'join';
-    const subject = join ? { audition: `Audition inquiry: ${d.name}`, idea: `An idea from ${d.name}`, stage: `A stage for Fourth Dimension: ${d.venue}` }[d.kind] : list ? 'Please add me to your list' : `Booking inquiry: ${d.type}`;
-    const body = join ? fields.filter(i => i.type !== 'radio' && !i.matches(':disabled') && (i.type !== 'checkbox' || i.checked) && i.value.trim()).map(i => `${i.labels[0].textContent}: ${i.value.trim()}`).join('\n\n') : list ? `Please email me at ${d.email} when the next show is announced.` : [`Name: ${d.name}`, `Email: ${d.email}`, `Event: ${d.type}`, `Date: ${d.date || 'open'}`, `Place: ${d.place || 'open'}`, '', d.more].join('\n');
-    note.textContent = `Your email app should open with the message written, ready for you to send. If it doesn’t, write to ${EMAIL}.`;
-    location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  });
+  f.addEventListener('submit', e => e.preventDefault());
 });
 }

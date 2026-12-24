@@ -217,3 +217,9 @@ main:has(> .white:last-child) + .next{background:var(--black);color:var(--white)
 .join-us .btn{background:var(--purple);color:var(--black)}
 .join-us .btn:hover,.join-us .btn:focus-visible{background:var(--orange);color:var(--black)}
 @media(max-width:860px){.aud{height:calc(74px + 92vw);min-height:0}.aud>img{top:auto;height:92vw}.join-us{grid-template-columns:minmax(0,1fr)}.way b{font-size:min(20.5vw,150px)}}
+
+/* before launch */
+[data-off] :is(input:not([type=radio]),textarea,select),[data-off] .tick{opacity:.45}[data-off] .tick input{opacity:1}
+[data-off] .btn,[data-off] .btn:hover{background:transparent;color:inherit;border:1.5px dashed currentColor;cursor:default}
+[data-off] :disabled{cursor:default}
+.week .slots .mail{font-size:17px;padding:8px 0;overflow-wrap:anywhere}
