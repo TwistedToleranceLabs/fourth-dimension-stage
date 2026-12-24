@@ -110,7 +110,7 @@ dialog.bio{width:min(1140px,calc(100vw - 24px));max-width:none;max-height:calc(1
 
 /* ---- black, white, and the red already in the photographs ---- */
 ::selection{background:var(--red);color:#fff}
-.bar>a img{filter:brightness(0) invert(1)}.bar nav [aria-current],.bar nav a:hover{text-decoration-color:var(--red);text-decoration-thickness:2px}
+.bar nav [aria-current],.bar nav a:hover{text-decoration-color:var(--red);text-decoration-thickness:2px}
 .cut{filter:none}.open>img{opacity:1}.js .open>img{opacity:0;transition:opacity 1.9s cubic-bezier(.5,0,.2,1)}.js .open.lights>img{opacity:1}.open .l{transition:font-variation-settings .42s var(--step),opacity .12s}
 @media(max-width:860px){.open>img:first-child{filter:none}}
 
