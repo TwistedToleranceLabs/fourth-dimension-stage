@@ -169,7 +169,9 @@ html:not(.live) .welcome{position:relative;background:#fff;padding:var(--gap) va
 .end .foot-links{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:28px clamp(28px,4vw,64px);max-width:min(100%,880px);font-size:18px;line-height:1.5}.end .foot-links a{text-decoration:none}.end .foot-links a:hover{color:var(--orange)}.end .foot-links li{padding:3px 0}.end .legal{color:var(--soft);font-size:16px;grid-column:1/-1}
 @media(max-aspect-ratio:86/100){.end{padding-top:52svh;gap:44px}.end .foot-links{grid-template-columns:1fr 1fr}.end .foot-links>:first-child{grid-column:1/-1}}
 html:not(.live) .flow .still{height:100svh;inset:0 0 auto}
-@media(max-aspect-ratio:86/100){html:not(.live) [data-cue=rehearsal] .hold{display:flex;flex-direction:column;padding-top:var(--bar)}html:not(.live) [data-cue=rehearsal] .lines{position:static;padding:40px var(--g) 0;font-size:27px}html:not(.live) [data-cue=rehearsal] .still{position:relative;order:2;height:88svh;margin-top:-12svh}}
+/* nothing to drag, move or tap when the stage is a photograph */
+html:not(.live) :is([data-cue=hero] .hint,.lines small,[data-cue=taps]){display:none}
+@media(max-aspect-ratio:86/100){html:not(.live) [data-cue=rehearsal] .hold{display:flex;flex-direction:column;padding-top:var(--bar)}html:not(.live) [data-cue=rehearsal] .lines{position:static;padding:40px var(--g) 0;font-size:27px}html:not(.live) [data-cue=rehearsal] .still{position:relative;order:2;height:100svh;margin-top:-9svh;z-index:0}html:not(.live) [data-cue=rehearsal] .lines{position:relative;z-index:2;top:0}}
 
 .credit{color:var(--soft);font-size:16px}
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}}
