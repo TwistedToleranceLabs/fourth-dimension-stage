@@ -406,32 +406,37 @@ export class Word {
     this.s = this.ch.map(() => ({ step: 0, v: 0, y: 0, vy: 0, kick: 0 }));
   }
   tap(i, dir = 1, hard = 1) { const s = this.s[i]; if (s) { s.vy += 0.9 * hard; s.v += 9 * dir * hard; } }
-  // box: left, right, baseline, cap height
-  set(box, t, dt, out, { bold = this.bold, still = false, open = 0, side = 0 } = {}) {
-    const [, , base, h] = box, k = h / 700, n = this.ch.length, SP = 190, swell = [];
-    let [l, r] = box, W = (r - l) / k;
-    const pos = still ? -9 : ((t * 0.55 + this.seed) % (n + 7)) - 3.5;
-    let sum = 0, slack = 0; const a0 = [], a1 = [];
-    const w0 = this.L.weights(0, 0, bold), w1 = this.L.weights(0, 1, bold);
-    for (let i = 0; i < n; i++) {
-      const c = this.ch[i]; if (c === ' ') { a0.push(SP); a1.push(SP); swell.push(1); sum += SP; continue; }
-      a0.push(this.L.advance(c, w0)); a1.push(this.L.advance(c, w1));
-      const d = i - pos; swell.push(1 + 0.75 * this.lively * Math.exp(-d * d / 2.4)); sum += a0[i] * swell[i];
-      if (i && this.ch[i - 1] !== ' ') { const q = (this.L.kern[this.ch[i - 1] + c] || 0); slack += q; }
-    }
+  // box: left, right, baseline, cap height. gap: [which letter, how much extra room it gets] (someone is standing there)
+  fit([l, r, , h], bold, side = 0, gap) {
+    const k = h / 700, w0 = this.L.weights(0, 0, bold), w1 = this.L.weights(0, 1, bold), extra = gap ? gap[1] / k : 0;
+    const a0 = this.ch.map(c => c === ' ' ? 190 : this.L.advance(c, w0)), a1 = this.ch.map(c => c === ' ' ? 190 : this.L.advance(c, w1));
+    const kern = this.ch.map((c, i) => i && c !== ' ' && this.ch[i - 1] !== ' ' ? this.L.kern[this.ch[i - 1] + c] || 0 : 0), add = a => a.reduce((q, v) => q + v, 0);
     // a box wider than the widest letters is closed up, so the word never falls apart (side: -1 keeps left, 1 keeps right)
-    const most = (a1.reduce((q, v) => q + v, 0) + slack) * 1.1; if (W > most) { l += (W - most) * k * (side + 1) / 2; W = most; }
-    const f = (W - slack) / sum; let x = l;
+    let W = (r - l) / k; const most = (add(a1) + add(kern)) * 1.1 + extra; if (W > most) { l += (W - most) * k * (side + 1) / 2; W = most; }
+    return { l, k, a0, a1, kern, extra, f: (W - add(kern) - extra) / add(a0) };
+  }
+  // the middle of the letter that was given extra room
+  slot(box, gap, side) {
+    const { l, k, a0, kern, extra, f } = this.fit(box, this.bold, side, gap); let x = kern[gap[0]] + (a0[gap[0]] * f + extra) / 2;
+    for (let i = 0; i < gap[0]; i++) x += a0[i] * f + kern[i];
+    return l + x * k;
+  }
+  set(box, t, dt, out, { bold = this.bold, still = false, open = 0, side = 0, gap } = {}) {
+    const base = box[2], n = this.ch.length, { l, k, a0, a1, kern, extra, f } = this.fit(box, bold, side, gap);
+    const pos = still ? -9 : ((t * 0.55 + this.seed) % (n + 7)) - 3.5, part = i => gap ? Math.sign(i - gap[0]) + 1 : 0, plain = [0, 0, 0], full = [0, 0, 0];
+    // a swell runs through the word: letters open as it passes and the others make room, on their own side of a gap
+    const swell = this.ch.map((c, i) => { const s = c === ' ' ? 1 : 1 + 0.75 * this.lively * Math.exp(-((i - pos) ** 2) / 2.4); plain[part(i)] += a0[i]; full[part(i)] += a0[i] * s; return s; });
+    let x = l;
     for (let i = 0; i < n; i++) {
-      const c = this.ch[i], room = a0[i] * swell[i] * f, s = this.s[i];
-      if (i && c !== ' ' && this.ch[i - 1] !== ' ') x += (this.L.kern[this.ch[i - 1] + c] || 0) * k;
+      const c = this.ch[i], q = part(i), room = a0[i] * swell[i] * f * plain[q] / full[q], more = gap && q === 1 ? extra : 0, s = this.s[i];
+      x += kern[i] * k;
       if (dt) { s.v += (-s.step * 160 - s.v * 9) * dt; s.step += s.v * dt; s.vy += (-s.y * 420 - s.vy * 13) * dt; s.y += s.vy * dt; }
       if (c !== ' ') {
         const wide = clamp((room - a0[i]) / Math.max(1, a1[i] - a0[i]) + open), own = mix(a0[i], a1[i], wide), sq = room < own ? room / own : 1;
         const lean = still ? 0 : clamp((i - pos) * 0.5, -1, 1) * Math.exp(-((i - pos) ** 2) / 5) * 0.8 * this.lively;
-        out.push({ ch: c, x: x + room * k / 2, y: base + Math.max(-0.004, s.y * 0.05), k, step: clamp(s.step + lean, -1, 1), wide, bold, lamp: this.lamp, squash: sq });
+        out.push({ ch: c, x: x + (room + more) * k / 2, y: base + Math.max(-0.004, s.y * 0.05), k, step: clamp(s.step + lean, -1, 1), wide, bold, lamp: this.lamp, squash: sq });
       }
-      x += room * k;
+      x += (room + more) * k;
     }
   }
 }

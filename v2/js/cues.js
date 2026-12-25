@@ -28,26 +28,28 @@ export const cues = {
         people: [{ who: 'duo', cell: 0, x: 0.004, z: 0.47, size: 0.262 * mix(Math.min(1, top0 / 0.5), 1.12, q) }] };
     }
     const h = Math.min(0.285, (top - (v.h < 560 ? 0 : 0.05)) / 2.2), b1 = top - h, b2 = top - h * 2.17, r = mix(0.86, 3.2, q), wide = Math.max(1, v.asp / 1.6);
+    // she is the second I in Dimension: the word leaves her room, and the lamps are set around her
+    const name = v.word('Dimension', { lamp: 0, bold: 1, seed: 6 }), gap = [6, 0.13], box = [-e + g, e * 0.5 + 0.13, b2, h], stand = name.slot(box, gap, -1) * 1.2 / 1.7, by = mix(stand, 0, q);
     return { floor, pit, eye: 1.7, rise: 0.3, shine: 0.3, haze: 0.05 * (1 - q),
       lamps: [
-        { x: -0.2 - mx * 0.12, y: 0.1 + v.my * 0.05, z: 0.9, cx: -0.3 * wide - mx * 0.06, cy: 0.34, r, words: BLOCK, sx: mx * 0.016, focus: q * 5 },
-        { x: 0.2 - mx * 0.12, y: 0.1 + v.my * 0.05, z: 0.9, cx: 0.3 * wide - mx * 0.06, cy: 0.34, r, words: BLOCK, sx: mx * 0.016, focus: q * 5 }],
-      words: q > 0.92 ? [] : [[v.word('Fourth', { lamp: 1, bold: 0 }), [-e * 0.4, e - g, b1, h], { side: 1 }], [v.word('Dimension', { lamp: 0, bold: 1, seed: 6 }), [-e + g, e * 0.5, b2, h], { side: -1 }]],
-      people: [{ who: 'duo', cell: 0, x: mix(-0.01, e * 0.42, q), z: 0.5, size: 0.37 }] };
+        { x: by - 0.2 - mx * 0.12, y: 0.1 + v.my * 0.05, z: 0.9, cx: by * 0.6 - 0.3 * wide - mx * 0.06, cy: 0.34, r, words: BLOCK, sx: mx * 0.016, focus: q * 5 },
+        { x: by + 0.2 - mx * 0.12, y: 0.1 + v.my * 0.05, z: 0.9, cx: by * 0.6 + 0.3 * wide - mx * 0.06, cy: 0.34, r, words: BLOCK, sx: mx * 0.016, focus: q * 5 }],
+      words: q > 0.92 ? [] : [[v.word('Fourth', { lamp: 1, bold: 0 }), [-e * 0.4, e - g, b1, h], { side: 1 }], [name, box, { side: -1, gap }]],
+      people: [{ who: 'duo', cell: 0, x: mix(stand, e * 0.42, q), z: 0.5, size: 0.37 }] };
   },
 
   // For one weekend they turned a theater into an art museum: two paintings made of light, and someone looking at them.
   sound(v) {
-    const s = poster(v), { e, top, u } = s, T = tall(v), mx = drift(v, 0.6), w = T ? e * 0.68 : Math.min(0.4, e * 0.48), hh = T ? 0.2 * u : Math.min(0.25, top * 0.36), h = T ? 0.115 * u : 0.19, cy = T ? top * 0.52 : top * 0.53, k = w / 0.4, Ly = cy * 0.7;
+    const s = poster(v), { e, top, u } = s, T = tall(v), mx = drift(v, 0.6), w = T ? e * 0.68 : Math.min(0.4, e * 0.48), hh = T ? 0.2 * u : Math.min(0.25, top * 0.36), h = T ? 0.115 * u : 0.19, cy = T ? top * 0.505 : top * 0.53, k = w / 0.4, Ly = cy * 0.7;
     // where a shadow should start and stop on the wall, turned back into a dancer in the air
     const leap = (who, x, lo, hi) => ({ who, x, z: 0.16, show: 0, size: (hi - lo) / 1.17, lift: Ly + (lo - Ly) / 1.17 });
     return { ...s, shine: 0.4, spill: 0.5,
       lamps: [
-        { x: -0.16 - mx * 0.05, y: cy * 0.7, z: 1.1, shape: BOX, cx: (T ? -0.052 : -0.18) - mx * 0.02, cy: cy + (T ? -0.09 * u : -0.05), w, h: hh, turn: -0.035 + mx * 0.02, words: BLOCK, sx: mx * 0.01 },
-        { x: 0.16 - mx * 0.05, y: cy * 0.7, z: 1.1, shape: BOX, cx: (T ? 0.052 : 0.18) - mx * 0.02, cy: cy + (T ? 0.11 * u : 0.055), w, h: hh, turn: 0.03 + mx * 0.02, words: BLOCK, sx: mx * 0.01 }],
+        { x: -0.16 - mx * 0.05, y: cy * 0.7, z: 1.1, shape: BOX, cx: (T ? -0.052 : -0.18 * k) - mx * 0.02, cy: cy + (T ? -0.09 * u : -0.05), w, h: hh, turn: -0.035 + mx * 0.02, words: BLOCK, sx: mx * 0.01 },
+        { x: 0.16 - mx * 0.05, y: cy * 0.7, z: 1.1, shape: BOX, cx: (T ? 0.052 : 0.18 * k) - mx * 0.02, cy: cy + (T ? 0.11 * u : 0.055), w, h: hh, turn: 0.03 + mx * 0.02, words: BLOCK, sx: mx * 0.01 }],
       words: T ? [[v.word('Sound', { lamp: 1, bold: 0 }), [-e * 0.4, e * 0.84, cy + 0.17 * u, h]], [v.word('& Color', { lamp: 0, bold: 1, seed: 4 }), [-e * 0.84, e * 0.42, cy - 0.27 * u, h]]]
         : [[v.word('Sound', { lamp: 1, bold: 0 }), [-0.13 * k, 0.53 * k, cy + 0.075, h]], [v.word('& Color', { lamp: 0, bold: 1, seed: 4 }), [-0.53 * k, 0.14 * k, cy - 0.275, h]]],
-      people: [{ who: 'gallery', x: T ? e * 0.7 : -w - 0.13, z: 0.36, size: T ? 0.3 * u : 0.44, flip: T ? 1 : 0 }, leap('jump-b', T ? e * 0.4 : 0.36 * k, T ? cy - 0.075 * u : cy - 0.18, cy + (T ? 0.155 * u : 0.06)), leap('jump-a', T ? -e * 0.12 : 0.0, cy - (T ? 0.14 * u : 0.185), cy + (T ? 0.1 * u : 0.066))] };
+      people: [{ who: 'gallery', x: T ? e * 0.7 : (-0.53 * k - 0.12) * 0.81, z: 0.36, size: T ? 0.3 * u : 0.44, flip: T ? 1 : 0 }, leap('jump-b', T ? e * 0.4 : 0.36 * k, T ? cy - 0.075 * u : cy - 0.18, cy + (T ? 0.155 * u : 0.06)), leap('jump-a', T ? -e * 0.12 : 0.0, cy - (T ? 0.14 * u : 0.185), cy + (T ? 0.1 * u : 0.066))] };
   },
 
 
@@ -86,12 +88,13 @@ export const cues = {
 
   // A familiar song: the same record twice, almost lined up.
   nostalgia(v) {
-    const s = poster(v), { e, g, top } = s, T = tall(v), mx = drift(v, 1.4), R = T ? Math.min(e * 0.95, 0.215 * s.u) : Math.min(0.4, top * 0.54), cy = T ? Math.max(top * 0.4, 0.2 * s.u) : top * 0.5, off = 0.01 + mx * 0.012, h = T ? 0.115 * s.u : 0.22;
-    const A = v.word('Nostalgia', { lamp: 0, bold: 1 }), B = v.word('Nostalgia|', { lamp: 1, bold: 1, text: 'Nostalgia' }), x = T ? 0 : e - R - g, box = T ? [-e + g, e - g, top - h, h] : [-e + g, x - R * 0.52, cy - h / 2, h];
+    const s = poster(v), { e, g, top } = s, T = tall(v), mx = drift(v, 1.4), over = !T && v.asp < 1.3;       // over: the title goes above the record where there is no room beside it
+    const h = T ? 0.115 * s.u : over ? Math.min(0.2, top * 0.28) : 0.22, R = T ? Math.min(e * 0.95, 0.215 * s.u) : over ? (top - h - 0.015) / 2 : Math.min(0.4, top * 0.54), cy = T ? Math.max(top * 0.4, 0.2 * s.u) : over ? R : top * 0.5, off = 0.01 + mx * 0.012;
+    const A = v.word('Nostalgia', { lamp: 0, bold: 1 }), B = v.word('Nostalgia|', { lamp: 1, bold: 1, text: 'Nostalgia' }), x = T || over ? 0 : e - R - g, box = T || over ? [-e + g, e - g, top - h, h] : [-e + g, x - R * 0.52, cy - h / 2, h];
     return { ...s, shine: 0.45, spill: 0.45,
       lamps: [{ x: x * 0.6 - 0.12 - mx * 0.1, y: cy * 0.7, z: 1.05, shape: RECORD, cx: x - off, cy, r: R, n: T ? 21 : 27, words: THROUGH, sx: -off * 0.3 }, { x: x * 0.6 + 0.12 - mx * 0.1, y: cy * 0.7, z: 1.05, shape: RECORD, cx: x + off, cy: cy + 0.004, r: R, n: T ? 21 : 27, words: THROUGH, sx: off * 0.3 }],
       words: [[A, box], [B, box]],
-      people: [{ who: 'stride', x: x + 0.01, z: 0.3, size: T ? 0.27 * s.u : 0.43 }] };
+      people: [{ who: 'stride', x: x + 0.01, z: 0.3, size: T ? 0.27 * s.u : over ? R * 1.18 : 0.43 }] };
   },
 
 
@@ -146,17 +149,17 @@ export const cues = {
 
 
   classes(v) {
-    const s = poster(v), { e, g, top } = s, T = tall(v), mx = drift(v), h = T ? 0.112 * s.u : Math.min(0.27, top * 0.39);
-    return { ...s, floor: s.pit + (T ? 0.07 : 0.1),
+    const s = poster(v), { e, g, top } = s, T = tall(v), mx = drift(v), floor = s.pit + (T ? 0.07 : 0.1), t2 = 1 - floor - v.bar / v.h, h = T ? 0.112 * s.u : Math.min(0.27, t2 * 0.4);
+    return { ...s, floor,
       lamps: [{ x: -0.24 - mx * 0.12, y: 0.1, z: 1.05, cx: (T ? -0.1 : -0.3) - mx * 0.05, cy: T ? 0.18 : 0.32, r: T ? 0.36 : 0.72, words: BLOCK, sx: mx * 0.014 }, { x: 0.24 - mx * 0.12, y: 0.1, z: 1.05, cx: (T ? 0.1 : 0.3) - mx * 0.05, cy: T ? 0.36 : 0.32, r: T ? 0.36 : 0.72, words: BLOCK, sx: mx * 0.014 }],
       words: T ? [[v.word('Take a', { lamp: 1, bold: 0 }), [-e + g, e * 0.06, top - 0.02 - h, h]], [v.word('class', { lamp: 0, bold: 1, seed: 3 }), [-e + g, -e * 0.14, top - 0.04 - h * 2, h]]]
-        : [[v.word('Take a', { lamp: 1, bold: 0 }), [-e * 0.42, e * 0.24, top - 0.02 - h, h]], [v.word('class', { lamp: 0, bold: 1, seed: 3 }), [-e + g, e * 0.0, top - 0.06 - h * 2, h]]],
+        : [[v.word('Take a', { lamp: 1, bold: 0 }), [-e * 0.42, e * 0.24, t2 - h, h]], [v.word('class', { lamp: 0, bold: 1, seed: 3 }), [-e + g, e * 0.0, t2 - 0.04 - h * 2, h]]],
       people: [{ who: 'heels', x: T ? e * 0.53 : e * 0.6, z: 0.42, size: T ? 0.42 * s.u : 0.62 }] };
   },
 
 
   book(v) {
-    const s = poster(v), { e, g } = s, T = tall(v), mx = drift(v), floor = s.pit + (T ? 0.05 : 0.08), top = 1 - floor - v.bar / v.h, h = T ? 0.093 * s.u : Math.min(0.19, top * 0.275), size = T ? 0.12 * s.u : Math.min(0.235, e * 0.33), w = Math.max(1, v.asp / 1.6);
+    const s = poster(v), { e, g } = s, T = tall(v), mx = drift(v), floor = s.pit + (T ? 0.05 : 0.08), top = 1 - floor - v.bar / v.h, h = T ? 0.093 * s.u : Math.min(0.19, top * 0.275), size = T ? 0.12 * s.u : Math.min(0.205, e * 0.33), w = Math.max(1, v.asp / 1.6);
     const L = T ? [['Bring', 1, 0, -e * 0.46, e - g], ['us to', 0, 1, -e + g, e * 0.5], ['your', 1, 0, -e * 0.4, e - g], ['stage', 0, 1, -e + g, e * 0.56]] : [['Bring us', 1, 0, -e * 0.24, e - g], ['to your stage', 0, 1, -e + g, e * 0.5]];
     return { ...s, floor, haze: 0.05,
       lamps: [{ x: -0.26 - mx * 0.14, y: 0.05, z: 0.95, cx: (T ? -0.1 : -0.34 * w) - mx * 0.05, cy: 0.3, r: T ? 0.37 : 0.8, words: BLOCK, sx: mx * 0.012 }, { x: 0.26 - mx * 0.14, y: 0.05, z: 0.95, cx: (T ? 0.1 : 0.34 * w) - mx * 0.05, cy: T ? 0.36 : 0.3, r: T ? 0.37 : 0.8, words: BLOCK, sx: mx * 0.012 }],
@@ -167,12 +170,12 @@ export const cues = {
 
   // Two of them, and a pool of white light with nobody in it.
   audition(v) {
-    const s = poster(v), { e, g, top } = s, T = tall(v), mx = drift(v), h = T ? 0.15 * s.u : Math.min(0.27, top * 0.38), x = T ? e * 0.66 : e * 0.6;
-    const A = v.word('Audition', { lamp: 0, bold: 1 }), B = v.word('Audition|', { lamp: 1, bold: 1, text: 'Audition' }), box = [-e + g, e - g, top - 0.01 - h, h];
-    return { ...s, floor: s.pit + (T ? 0.08 : 0.12),
+    const s = poster(v), { e, g } = s, T = tall(v), mx = drift(v), floor = s.pit + (T ? 0.08 : 0.12), t2 = 1 - floor - v.bar / v.h, h = T ? 0.15 * s.u : Math.min(0.27, t2 * 0.38), x = T ? e * 0.66 : e * 0.6, size = T ? 0.21 * s.u : Math.min(0.36, (t2 - h + 0.088) / 1.284);
+    const A = v.word('Audition', { lamp: 0, bold: 1 }), B = v.word('Audition|', { lamp: 1, bold: 1, text: 'Audition' }), box = [-e + g, e - g, t2 - h, h];
+    return { ...s, floor,
       lamps: [{ x: -0.34 - mx * 0.1, y: 0.12, z: 1, cx: (T ? -0.13 : -0.52 * Math.max(1, v.asp / 1.6)) - mx * 0.04, cy: 0.28, r: T ? 0.33 : 0.84, words: BLOCK, sx: -0.004 }, { x: 0.34 - mx * 0.1, y: 0.12, z: 1, cx: (T ? 0.13 : 0.52 * Math.max(1, v.asp / 1.6)) - mx * 0.04, cy: 0.28, r: T ? 0.33 : 0.84, words: BLOCK, sx: 0.004 }],
       words: [[A, box], [B, box]],
-      people: [{ who: 'duo', cell: 0, x: -x, z: 0.42, size: T ? 0.21 * s.u : 0.36 }, { who: 'duo', cell: 1, x, z: 0.42, size: T ? 0.21 * s.u : 0.36, flip: 1 }] };
+      people: [{ who: 'duo', cell: 0, x: -x, z: 0.42, size }, { who: 'duo', cell: 1, x, z: 0.42, size, flip: 1 }] };
   },
 
   give(v) {
