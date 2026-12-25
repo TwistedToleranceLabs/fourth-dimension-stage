@@ -26,7 +26,7 @@ letters.then(async L => { if ($('.T')) (await import('./title.js')).titles(L, st
 if (root.classList.contains('live') && $('.scene')) {
   Promise.all([import('./show.js'), letters]).then(async ([{ Show }, L]) => {
     const canvas = document.createElement('canvas'); canvas.id = 'stage'; canvas.ariaHidden = 'true'; document.body.prepend(canvas);
-    show = new Show(canvas, L); show.paused = held; welcome(); clock();
+    show = new Show(canvas, L); show.paused = held; show.tired = () => rest(true); welcome(); clock();
     if ($('[data-cue=rehearsal]')) (await import('./rehearsal.js')).rehearsal(show);
     if ($('[data-cue=taps]')) (await import('./trade.js')).trade(show);
     show.start(); window.show = show;

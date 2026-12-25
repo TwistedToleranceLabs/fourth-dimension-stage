@@ -409,10 +409,10 @@ export class Word {
   // box: left, right, baseline, cap height. gap: [which letter, how much extra room it gets] (someone is standing there)
   fit([l, r, , h], bold, side = 0, gap) {
     const k = h / 700, w0 = this.L.weights(0, 0, bold), w1 = this.L.weights(0, 1, bold), extra = gap ? gap[1] / k : 0;
-    const a0 = this.ch.map(c => c === ' ' ? 190 : this.L.advance(c, w0)), a1 = this.ch.map(c => c === ' ' ? 190 : this.L.advance(c, w1));
+    const a0 = this.ch.map(c => c === ' ' ? 190 : this.L.advance(c, w0)), a1 = this.ch.map(c => c === ' ' ? 300 : this.L.advance(c, w1));         // each letter at its narrowest and its widest
     const kern = this.ch.map((c, i) => i && c !== ' ' && this.ch[i - 1] !== ' ' ? this.L.kern[this.ch[i - 1] + c] || 0 : 0), add = a => a.reduce((q, v) => q + v, 0);
     // a box wider than the widest letters is closed up, so the word never falls apart (side: -1 keeps left, 1 keeps right)
-    let W = (r - l) / k; const most = (add(a1) + add(kern)) * 1.1 + extra; if (W > most) { l += (W - most) * k * (side + 1) / 2; W = most; }
+    let W = (r - l) / k; const most = add(a1) + add(kern) + extra; if (W > most) { l += (W - most) * k * (side + 1) / 2; W = most; }
     return { l, k, a0, a1, kern, extra, f: (W - add(kern) - extra) / add(a0) };
   }
   // the middle of the letter that was given extra room
@@ -423,20 +423,23 @@ export class Word {
   }
   set(box, t, dt, out, { bold = this.bold, still = false, open = 0, side = 0, gap } = {}) {
     const base = box[2], n = this.ch.length, { l, k, a0, a1, kern, extra, f } = this.fit(box, bold, side, gap);
-    const pos = still ? -9 : ((t * 0.55 + this.seed) % (n + 7)) - 3.5, part = i => gap ? Math.sign(i - gap[0]) + 1 : 0, plain = [0, 0, 0], full = [0, 0, 0];
+    const pos = still ? -9 : ((t * 0.55 + this.seed) % (n + 7)) - 3.5, part = i => gap ? Math.sign(i - gap[0]) + 1 : 0, plain = [0, 0, 0], full = [0, 0, 0], over = [0, 0, 0], left = [0, 0, 0];
     // a swell runs through the word: letters open as it passes and the others make room, on their own side of a gap
     const swell = this.ch.map((c, i) => { const s = c === ' ' ? 1 : 1 + 0.75 * this.lively * Math.exp(-((i - pos) ** 2) / 2.4); plain[part(i)] += a0[i]; full[part(i)] += a0[i] * s; return s; });
+    // a letter that is already as wide as it goes hands the rest to the others, so the spaces between letters stay even
+    const room = a0.map((a, i) => { const q = part(i), w = a * swell[i] * f * plain[q] / full[q], d = w - a1[i] * 1.03; if (d > 0) over[q] += d; else left[q] -= d; return w; });
     let x = l;
     for (let i = 0; i < n; i++) {
-      const c = this.ch[i], q = part(i), room = a0[i] * swell[i] * f * plain[q] / full[q], more = gap && q === 1 ? extra : 0, s = this.s[i];
+      const c = this.ch[i], q = part(i), lim = a1[i] * 1.03, s = this.s[i], more = gap && q === 1 ? extra : 0;
+      if (over[q] > 0) room[i] = Math.min(room[i], lim) + (room[i] < lim ? (lim - room[i]) * Math.min(1, over[q] / left[q]) : 0) + Math.max(0, over[q] - left[q]) * a0[i] / plain[q];
       x += kern[i] * k;
       if (dt) { s.v += (-s.step * 160 - s.v * 9) * dt; s.step += s.v * dt; s.vy += (-s.y * 420 - s.vy * 13) * dt; s.y += s.vy * dt; }
       if (c !== ' ') {
-        const wide = clamp((room - a0[i]) / Math.max(1, a1[i] - a0[i]) + open), own = mix(a0[i], a1[i], wide), sq = room < own ? room / own : 1;
+        const wide = clamp((room[i] - a0[i]) / Math.max(1, a1[i] - a0[i]) + open), own = mix(a0[i], a1[i], wide), sq = room[i] < own ? room[i] / own : 1;
         const lean = still ? 0 : clamp((i - pos) * 0.5, -1, 1) * Math.exp(-((i - pos) ** 2) / 5) * 0.8 * this.lively;
-        out.push({ ch: c, x: x + (room + more) * k / 2, y: base + Math.max(-0.004, s.y * 0.05), k, step: clamp(s.step + lean, -1, 1), wide, bold, lamp: this.lamp, squash: sq });
+        out.push({ ch: c, x: x + (room[i] + more) * k / 2, y: base + Math.max(-0.004, s.y * 0.05), k, step: clamp(s.step + lean, -1, 1), wide, bold, lamp: this.lamp, squash: sq });
       }
-      x += (room + more) * k;
+      x += (room[i] + more) * k;
     }
   }
 }

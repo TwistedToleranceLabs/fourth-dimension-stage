@@ -11,6 +11,8 @@ const drift = (v, a = 1) => v.mx + (Math.sin(v.t * 0.31) + Math.sin(v.t * 0.47 +
 // The strip below a show poster is the dark of the orchestra pit, where the words go.
 const poster = v => { const pit = v.pit / v.h, lip = tall(v) ? 0.05 : 0.066; return { pit, floor: pit + lip, eye: 1.9, rise: 0.24, shine: 0.3, top: 1 - pit - lip - v.bar / v.h, u: tall(v) ? clamp((1 - pit - lip - v.bar / v.h) / 0.555, 0.66, 1) : 1, e: v.asp / 2, g: Math.min(0.045, v.asp * 0.05) }; };
 const pair = (w, box, o) => [[w[0], box, o], [w[1], box, o]];
+// a beam at least wide enough to reach the top outside corner of the words
+const reach = (r, x, y, cx, cy) => Math.max(r, Math.hypot(x - cx, y - cy) + 0.02);
 
 // v: view {asp, h (px), pit and bar (px kept clear below for the caption and above for the header), t, p (0..1 through the scene), mx, my (pointer, -1..1), word(text, opts)}
 export const cues = {
@@ -142,7 +144,7 @@ export const cues = {
     const s = poster(v), { e, g, top } = s, T = tall(v), mx = drift(v), wide = Math.max(1, v.asp / 1.6), h = T ? 0.13 * s.u : Math.min(0.215, top * 0.3), floor = s.pit + (T ? 0.06 : 0.1), t2 = 1 - floor - v.bar / v.h;
     const both = (t, n, box) => [[v.word(t, { lamp: 0, bold: n }), box], [v.word(t + '|', { lamp: 1, bold: n, text: t }), box]];
     return { ...s, floor,
-      lamps: [{ x: -0.2 - mx * 0.1, y: 0.1, z: 0.95, cx: (T ? -0.14 : -0.42 * wide) - mx * 0.05, cy: T ? 0.2 : 0.3, r: T ? 0.42 : 0.84, words: BLOCK, sx: -0.0035 }, { x: 0.2 - mx * 0.1, y: 0.1, z: 0.95, cx: (T ? 0.14 : 0.42 * wide) - mx * 0.05, cy: T ? 0.4 : 0.3, r: T ? 0.42 : 0.84, words: BLOCK, sx: 0.0035 }],
+      lamps: [{ x: -0.2 - mx * 0.1, y: 0.1, z: 0.95, cx: (T ? -0.14 : -0.42 * wide) - mx * 0.05, cy: T ? 0.2 : 0.3, r: T ? reach(0.42, e - g, t2, 0.14, 0.2) : 0.84, words: BLOCK, sx: -0.0035 }, { x: 0.2 - mx * 0.1, y: 0.1, z: 0.95, cx: (T ? 0.14 : 0.42 * wide) - mx * 0.05, cy: T ? 0.4 : 0.3, r: T ? 0.42 : 0.84, words: BLOCK, sx: 0.0035 }],
       words: T ? [...both('The', 0, [-e + g, e * 0.16, t2 - 0.01 - h * 0.85, h * 0.85]), ...both('company', 1, [-e + g, e - g, t2 - 0.03 - h * 1.85, h])] : both('The company', 1, [-e + g, e - g, t2 - 0.015 - h, h]),
       people: [{ who: 'company', x: T ? 0.115 : 0.03, z: 0.34, size: T ? 0.255 * s.u : Math.min(0.42, (t2 - h) * 0.93) }] };
   },
@@ -150,11 +152,12 @@ export const cues = {
 
   classes(v) {
     const s = poster(v), { e, g, top } = s, T = tall(v), mx = drift(v), floor = s.pit + (T ? 0.07 : 0.1), t2 = 1 - floor - v.bar / v.h, h = T ? 0.112 * s.u : Math.min(0.27, t2 * 0.4);
+    const size = T ? mix(0.42 * s.u, (1.09 - floor - 0.7 * v.bar / v.h) / 1.284, clamp((e - 0.285) / 0.04)) : 0.62;      // on a tablet the leg has to reach the top of the picture
     return { ...s, floor,
-      lamps: [{ x: -0.24 - mx * 0.12, y: 0.1, z: 1.05, cx: (T ? -0.1 : -0.3) - mx * 0.05, cy: T ? 0.18 : 0.32, r: T ? 0.36 : 0.72, words: BLOCK, sx: mx * 0.014 }, { x: 0.24 - mx * 0.12, y: 0.1, z: 1.05, cx: (T ? 0.1 : 0.3) - mx * 0.05, cy: T ? 0.36 : 0.32, r: T ? 0.36 : 0.72, words: BLOCK, sx: mx * 0.014 }],
+      lamps: [{ x: -0.24 - mx * 0.12, y: 0.1, z: 1.05, cx: (T ? -0.1 : -0.3) - mx * 0.05, cy: T ? 0.18 : 0.32, r: T ? reach(0.36, e - g, t2, 0.1, 0.18) : reach(0.72, e - g, t2 - h, 0.3, 0.32), words: BLOCK, sx: mx * 0.014 }, { x: 0.24 - mx * 0.12, y: 0.1, z: 1.05, cx: (T ? 0.1 : 0.3) - mx * 0.05, cy: T ? 0.36 : 0.32, r: T ? reach(0.36, e - g, t2, 0.1, 0.36) : 0.72, words: BLOCK, sx: mx * 0.014 }],
       words: T ? [[v.word('Take a', { lamp: 1, bold: 0 }), [-e + g, e * 0.06, top - 0.02 - h, h]], [v.word('class', { lamp: 0, bold: 1, seed: 3 }), [-e + g, -e * 0.14, top - 0.04 - h * 2, h]]]
         : [[v.word('Take a', { lamp: 1, bold: 0 }), [-e * 0.42, e * 0.24, t2 - h, h]], [v.word('class', { lamp: 0, bold: 1, seed: 3 }), [-e + g, e * 0.0, t2 - 0.04 - h * 2, h]]],
-      people: [{ who: 'heels', x: T ? e * 0.53 : e * 0.6, z: 0.42, size: T ? 0.42 * s.u : 0.62 }] };
+      people: [{ who: 'heels', x: T ? e * 0.53 : e * 0.6, z: 0.42, size }] };
   },
 
 
@@ -173,7 +176,7 @@ export const cues = {
     const s = poster(v), { e, g } = s, T = tall(v), mx = drift(v), floor = s.pit + (T ? 0.08 : 0.12), t2 = 1 - floor - v.bar / v.h, h = T ? 0.15 * s.u : Math.min(0.27, t2 * 0.38), x = T ? e * 0.66 : e * 0.6, size = T ? 0.21 * s.u : Math.min(0.36, (t2 - h + 0.088) / 1.284);
     const A = v.word('Audition', { lamp: 0, bold: 1 }), B = v.word('Audition|', { lamp: 1, bold: 1, text: 'Audition' }), box = [-e + g, e - g, t2 - h, h];
     return { ...s, floor,
-      lamps: [{ x: -0.34 - mx * 0.1, y: 0.12, z: 1, cx: (T ? -0.13 : -0.52 * Math.max(1, v.asp / 1.6)) - mx * 0.04, cy: 0.28, r: T ? 0.33 : 0.84, words: BLOCK, sx: -0.004 }, { x: 0.34 - mx * 0.1, y: 0.12, z: 1, cx: (T ? 0.13 : 0.52 * Math.max(1, v.asp / 1.6)) - mx * 0.04, cy: 0.28, r: T ? 0.33 : 0.84, words: BLOCK, sx: 0.004 }],
+      lamps: [{ x: -0.34 - mx * 0.1, y: 0.12, z: 1, cx: (T ? -0.13 : -0.52 * Math.max(1, v.asp / 1.6)) - mx * 0.04, cy: 0.28, r: T ? reach(0.33, e - g, t2, 0.13, 0.28) : 0.84, words: BLOCK, sx: -0.004 }, { x: 0.34 - mx * 0.1, y: 0.12, z: 1, cx: (T ? 0.13 : 0.52 * Math.max(1, v.asp / 1.6)) - mx * 0.04, cy: 0.28, r: T ? reach(0.33, e - g, t2, 0.13, 0.28) : 0.84, words: BLOCK, sx: 0.004 }],
       words: [[A, box], [B, box]],
       people: [{ who: 'duo', cell: 0, x: -x, z: 0.42, size }, { who: 'duo', cell: 1, x, z: 0.42, size, flip: 1 }] };
   },
@@ -182,7 +185,7 @@ export const cues = {
     const s = poster(v), { e, g } = s, T = tall(v), mx = drift(v), floor = s.pit + (T ? 0.06 : 0.1), top = 1 - floor - v.bar / v.h, h = T ? 0.085 * s.u : Math.min(0.185, top * 0.27), air = Math.sin(v.t * 0.8) * 0.006;
     const L = T ? [['Make the', 1, 0, -e * 0.5, e - g], ['next show', 0, 1, -e + g, e * 0.7], ['possible', 0, 1, -e + g, e * 0.44]] : [['Make the', 1, 0, -e * 0.4, e * 0.24], ['next show', 0, 1, -e + g, e * 0.12], ['possible', 0, 1, -e + g, -e * 0.06]];
     return { ...s, floor,
-      lamps: [{ x: -0.2 - mx * 0.12, y: 0.16, z: 1.05, cx: (T ? -0.09 : -0.32) - mx * 0.05, cy: T ? 0.24 : 0.28, r: T ? 0.38 : 0.76, words: BLOCK, sx: mx * 0.012 }, { x: 0.2 - mx * 0.12, y: 0.16, z: 1.05, cx: (T ? 0.09 : 0.32) - mx * 0.05, cy: 0.34, r: T ? 0.38 : 0.76, words: BLOCK, sx: mx * 0.012 }],
+      lamps: [{ x: -0.2 - mx * 0.12, y: 0.16, z: 1.05, cx: (T ? -0.09 : -0.32) - mx * 0.05, cy: T ? 0.24 : 0.28, r: reach(T ? 0.38 : 0.76, e - g, top - h * 1.1, T ? 0.09 : 0.32, T ? 0.24 : 0.28), words: BLOCK, sx: mx * 0.012 }, { x: 0.2 - mx * 0.12, y: 0.16, z: 1.05, cx: (T ? 0.09 : 0.32) - mx * 0.05, cy: 0.34, r: T ? reach(0.38, e - g, top, 0.09, 0.34) : 0.76, words: BLOCK, sx: mx * 0.012 }],
       words: L.map(([t, lamp, bold, l, r], i) => [v.word(t, { lamp, bold, seed: i * 3 }), [l, r, top - 0.01 - h * (1 + i * 1.15), h]]),
       people: [{ who: 'jump-a', x: T ? -e * 0.32 : e * 0.4, z: 0.36, size: T ? 0.2 * s.u : 0.4, lift: (T ? 0.045 * s.u : 0.1) + air }, { who: 'jump-b', x: T ? e * 0.4 : e * 0.72, z: 0.3, size: T ? 0.2 * s.u : 0.4, lift: (T ? 0.06 * s.u : 0.13) - air }] };
   },

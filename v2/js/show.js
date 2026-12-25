@@ -69,7 +69,7 @@ export class Show {
     // tabbing to a link in a scene that is not lit yet brings that scene up
     addEventListener('focusin', e => { const s = this.scenes.find(q => q.el.contains(e.target)); if (s && s !== this.cur) scrollTo({ top: s.top + 2, behavior: 'instant' }); });
     calm.addEventListener('change', () => { this.dirty = true; });
-    this.canvas.addEventListener('webglcontextlost', () => { root.classList.remove('live', 'lit'); this.dead = true; });
+    this.canvas.addEventListener('webglcontextlost', () => this.photographs());
   }
 
   turn(px) { this.spin = clamp((this.spin || 0) + px * 0.25, -80, 80); }
@@ -158,12 +158,20 @@ export class Show {
   // If a frame takes too long, draw fewer pixels. The words stay sharp; the light is soft anyway.
   // If fewer pixels make no difference, the screen itself is slow (a phone saving its battery), so put them back.
   pace(dt) {
-    if (this.still || document.hidden || TEST || this.settled || dt > 0.6) return; if (this.wait-- > 0) return;
-    this.slow.push(dt); if (this.slow.length < 24) return;
-    const mid = this.slow.sort((a, b) => a - b)[12], was = this.was; this.slow = [];
+    if (this.still || document.hidden || TEST || this.settled) return;
+    this.gaps = dt > 0.6 ? (this.gaps || 0) + 1 : 0; if (this.gaps && this.gaps < 3) return;               // one long gap is only someone looking at another tab
+    if (this.wait-- > 0 && dt < 0.1) return;
+    this.slow.push(dt); this.spent = (this.spent || 0) + dt; if (this.slow.length < 24 && (this.spent < 1.5 || this.slow.length < 5)) return;
+    const mid = this.slow.sort((a, b) => a - b)[this.slow.length >> 1], was = this.was; this.slow = []; this.spent = 0;
     if (mid < 0.0215) { this.was = null; this.good = (this.good || 0) + 1; if (this.good > 8) this.settled = true; return; }
     if (was && mid > was.mid * 0.88) { if (mid < 0.045) { this.scale = was.scale; this.settled = true; return; } this.stuck = (this.stuck || 0) + 1; }
-    if (this.scale > 0.5) { this.was = { mid, scale: this.scale }; this.scale = Math.max(0.5, this.scale * 0.8); this.wait = 10; }
-    else if (mid > 0.07 || this.stuck > 2) { this.paused = true; this.dirty = true; this.settled = true; }      // too slow to dance: stand still, and stand well
+    if (this.scale > 0.5) { this.was = { mid, scale: this.scale }; this.scale = mid > 0.12 ? 0.5 : Math.max(0.5, this.scale * 0.8); this.wait = 10; }
+    else if (mid > 0.2) this.photographs();
+    else if (mid > 0.07 || this.stuck > 2) { this.settled = true; this.dirty = true; this.tired?.(); }      // too slow to dance: stand still
+  }
+  // No use here even as a still: put up the photographs of the stage, at the same place on the page.
+  photographs() {
+    const el = this.cur?.el, down = scrollY > 40; this.dead = true; root.classList.remove('live', 'lit'); this.canvas.remove(); for (const v of Object.values(this.films)) v.pause();
+    if (el && down) scrollTo({ top: el.getBoundingClientRect().top + scrollY, behavior: 'instant' });
   }
 }
