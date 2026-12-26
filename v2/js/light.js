@@ -130,11 +130,12 @@ uniform sampler2D mask, t0, t1, t2, tf;
 ${LIGHT}
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 grab(int i, vec2 c, float lod){ return i==0 ? textureLod(t0,c,lod).rg : i==1 ? textureLod(t1,c,lod).rg : textureLod(t2,c,lod).rg; }
+float tall(int i){ return float(i==0 ? textureSize(t0,0).y : i==1 ? textureSize(t1,0).y : textureSize(t2,0).y)/R[i].y; }   // pixels from top to bottom of this person's picture
 vec2 body(int i, vec2 p, float lod){            // light and shape of person i at p, measured from the floor
   float h = A[i].z/E[i].x, w = h*B[i].z;
   vec2 c = vec2((p.x-A[i].x)*(E[i].w>.5?-1.:1.)/w+.5, (p.y-up[i]+B[i].w*h)/h);
   if(c.x<0.||c.x>1.||c.y<0.||c.y>1.) return vec2(0);
-  float e = .5*exp2(lod)/500.; c.x = clamp(c.x, e, 1.-e); if(R[i].y>1.5) c.y = clamp(c.y, e, 1.-e);
+  float e = .5*exp2(lod)/tall(i)*1.4; c.x = clamp(c.x, e, 1.-e); if(R[i].y>1.5) c.y = clamp(c.y, e, 1.-e);
   return grab(i, vec2((c.x+B[i].x)/B[i].y, (c.y+R[i].y-1.-R[i].x)/R[i].y), lod);
 }
 float shadow(int i, vec3 l, vec3 W, float blur){ // how much of person i stands between this lamp and W
@@ -144,7 +145,7 @@ float shadow(int i, vec3 l, vec3 W, float blur){ // how much of person i stands 
   float soft = (.012*(1.-s)/s + blur)*s, h = A[i].z/E[i].x, y = q.y-up[i];
   if(abs(q.x-A[i].x)>h*B[i].z*.5+soft||y>h+soft||y<-B[i].w*h-soft) return 0.;      // nowhere near them: nothing to look up
   float texel = soft*700.*E[i].x/A[i].z;
-  float lod = clamp(log2(max(1.,texel*.8)),0.,6.); vec2 e = vec2(soft*.42,0.);
+  float lod = clamp(log2(max(1.,texel*tall(i)*.00114)),0.,7.); vec2 e = vec2(soft*.42,0.);
   float a = body(i,q.xy,lod).y*2. + body(i,q.xy+e,lod).y + body(i,q.xy-e,lod).y + body(i,q.xy+e.yx,lod).y + body(i,q.xy-e.yx,lod).y;
   a /= 6.; float w = clamp(texel*.022,.05,.42);
   return smoothstep(.5-w,.5+w,a)*A[i].w*E[i].z;
@@ -199,14 +200,15 @@ vec3 wall(vec2 s, float blur, bool people){
 vec4 person(int i, vec3 cam, vec2 s, bool mirror){
   if(A[i].w<.01||E[i].y<.01) return vec4(0);
   vec3 p = mix(cam,vec3(s,0.),(C-A[i].y)/C); if(mirror) p.y = -p.y; if(p.y<-.03) return vec4(0);
-  vec2 a = body(i,p.xy,mirror?1.6:0.); if(a.y<.02) return vec4(0);
-  float e = A[i].z*.014, k = 3.4;
+  vec2 a = body(i,p.xy,mirror?max(0.,log2(tall(i)/232.)):0.); if(a.y<.02) return vec4(0);
+  float e = A[i].z*.014, k = 3.4+log2(tall(i)*E[i].x/540.);
   vec2 g = vec2(body(i,p.xy-vec2(e,0),k).y-body(i,p.xy+vec2(e,0),k).y, body(i,p.xy-vec2(0,e),k).y-body(i,p.xy+vec2(0,e),k).y);
-  vec3 n = normalize(vec3(g.x*2.1,g.y*1.2,.62)), wp = vec3(p.xy,A[i].y); float lum = pow(a.x,1.12)*1.55+.055; vec2 q;
+  vec3 n = normalize(vec3(g.x*2.1,g.y*1.2,.62)), wp = vec3(p.xy,A[i].y); float lum = pow(a.x,1.22)*1.62+.055+.2*smoothstep(.12,.62,1.-n.z);      // dark clothes still catch the lamps along their edges
+  vec2 q;
   for(int j=0;j<2;j++){ vec3 l = L[j].xyz; vec3 v = normalize(vec3(l.x*2.6-wp.x,l.y+.35-wp.y*.4,l.z-wp.z+.25)); q[j] = pow(max(0.,dot(n,v)),1.25)*L[j].w*mix(spill,1.,beam(j,land(l,vec3(wp.xy,wp.z-.001)),.03)); }
-  vec3 c = light(q.x*lum*1.25,q.y*lum*1.25);
+  q = 1.03*(1.-exp(-q*lum*1.3)); vec3 c = light(q.x,q.y);
   vec3 bv = ghost.xyz-wp; c += vec3(1.,.93,.88)*ghost.w*lum*.02/(dot(bv,bv)+.02);
-  return vec4(c, smoothstep(.22,.72,a.y)*A[i].w*E[i].y);
+  return vec4(c, smoothstep(.12,.86,a.y)*A[i].w*E[i].y);
 }
 void main(){
   vec2 s = vec2((uv.x-.5)*asp, uv.y-ff); vec3 cam = vec3(0.,H,C), c; float edge = pit-ff;

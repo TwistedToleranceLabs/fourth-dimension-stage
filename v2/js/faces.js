@@ -14,8 +14,8 @@ const vec3 O = vec3(244.,133.,86.)/255., P = vec3(183.,151.,198.)/255., D = vec3
 vec3 light(float a, float b){ return clamp(D*(1.-min(a,1.))*(1.-min(b,1.))+O*a+P*b,0.,1.); }
 vec4 at(vec2 c, float l){ return textureLod(t,clamp(c,.004,.996),l); }
 float spot(vec2 c, float x){ return clamp((disc.y-length(c-vec2(x,.468)))*fit.w+.5,0.,1.); }
-float shade(vec2 c, vec3 L){ vec2 q = (c-vec2(-L.x*.125-.03,-.04))/1.06; float a = 0.; for(int i=0;i<4;i++) a += at(q+vec2(float(i&1)-.5,float(i>>1)-.5)*.007,2.2).g; return clamp((a*.25-.5)*3.+.5,0.,1.); }
-float lamp(vec3 n, vec2 c, vec3 L){ return max(0.,dot(n,normalize(vec3(L.x-(c.x-.5),L.y-(.405-c.y),L.z)))*1.05+.02); }
+float shade(vec2 c, vec3 L){ vec2 q = (c-vec2(-L.x*.125-.03,-.04))/1.06; float a = 0.; for(int i=0;i<4;i++) a += at(q+vec2(float(i&1)-.5,float(i>>1)-.5)*.007,2.9).g; return clamp((a*.25-.5)*3.+.5,0.,1.); }
+float lamp(vec3 n, vec2 c, vec3 L){ return max(.13,dot(n,normalize(vec3(L.x-(c.x-.5),L.y-(.405-c.y),L.z)))*.93+.12); }
 void main(){
   vec2 c = vec2(uv.x,1.-uv.y)*fit.xy+vec2((1.-fit.x)*.5,fit.z);
   float a = spot(c,.5-disc.x)*on.x*(1.-shade(c,A)), b = spot(c,.5+disc.x)*on.y*(1.-shade(c,B)); vec3 w = light(a,b);

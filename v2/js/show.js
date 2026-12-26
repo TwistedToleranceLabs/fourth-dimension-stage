@@ -45,7 +45,7 @@ export class Show {
 
   measure() {
     const w = root.clientWidth, h = Math.max(innerHeight, this.tall.offsetHeight || 0), y = scrollY;
-    const most = hand ? 1.5e6 : 2.6e6, dpr = Math.min(devicePixelRatio || 1, 2);
+    const most = hand ? 2.6e6 : 8.3e6, dpr = Math.min(devicePixelRatio || 1, 2);
     if (!this.scale || Math.abs(w - this.w) > 40) this.scale = Math.min(dpr, Math.sqrt(most / (w * h)));
     this.w = w; this.lvh = h;
     for (const s of this.scenes) { const r = s.el.getBoundingClientRect(); s.top = r.top + y; s.h = r.height; const cs = getComputedStyle(s.el); s.pit = parseFloat(cs.getPropertyValue('--pit')) || 0; s.bar = (parseFloat(cs.getPropertyValue('--bar')) || 72) * 1.3; }
@@ -165,7 +165,7 @@ export class Show {
     const mid = this.slow.sort((a, b) => a - b)[this.slow.length >> 1], was = this.was; this.slow = []; this.spent = 0;
     if (mid < 0.0215) { this.was = null; this.good = (this.good || 0) + 1; if (this.good > 8) this.settled = true; return; }
     if (was && mid > was.mid * 0.88) { if (mid < 0.045) { this.scale = was.scale; this.settled = true; return; } this.stuck = (this.stuck || 0) + 1; }
-    if (this.scale > 0.5) { this.was = { mid, scale: this.scale }; this.scale = mid > 0.12 ? 0.5 : Math.max(0.5, this.scale * 0.8); this.wait = 10; }
+    if (this.scale > 0.5) { this.was = { mid, scale: this.scale }; this.scale = mid > 0.12 ? 0.5 : Math.max(0.5, this.scale * (mid > 0.034 ? 0.62 : 0.8)); this.wait = 10; }
     else if (mid > 0.2) this.photographs();
     else if (mid > 0.07 || this.stuck > 2) { this.settled = true; this.dirty = true; this.tired?.(); }      // too slow to dance: stand still
   }

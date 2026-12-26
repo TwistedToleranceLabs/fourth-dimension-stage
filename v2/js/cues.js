@@ -60,7 +60,7 @@ export const cues = {
     const s = poster(v), { e, g, top, u } = s, T = tall(v), mx = drift(v, 1.2), off = T ? 0.0032 : 0.0075, h1 = T ? 0.16 * u : Math.min(0.28, top * 0.43), h2 = T ? 0.16 * u : h1, y1 = top - h1, y2 = y1 - h2 - (T ? 0.026 : 0.035);
     const A = v.word('White', { lamp: 0, bold: 1 }), B = v.word('White|', { lamp: 1, bold: 1, text: 'White' }), C = v.word('Elephant', { lamp: 0, bold: 1, seed: 3 }), D = v.word('Elephant|', { lamp: 1, bold: 1, seed: 3, text: 'Elephant' });
     const one = T ? [-e + g, e - g, y1, h1] : [-e + g, e * 0.04, y1, h1], two = T ? [-e + g, e - g, y2, h2] : [-e + g, e * 0.36, y2, h2];
-    return { ...s, shine: 0.5, haze: 0.07, spill: 0.62,
+    return { ...s, shine: 0.5, haze: 0.07, spill: 1.05,
       lamps: [{ x: -0.3 - mx * 0.1, y: 0.24, z: 1, cx: -0.2, cy: 0.3, r: 0.0001, words: THROUGH, sx: -off - mx * off * 1.6, sy: off * 0.3 }, { x: 0.3 - mx * 0.1, y: 0.24, z: 1, cx: 0.2, cy: 0.3, r: 0.0001, words: THROUGH, sx: off + mx * off * 1.6, sy: -off * 0.3 }],
       words: [[A, one], [B, one], [C, two], [D, two]],
       people: [{ who: 'duo', cell: 1, x: T ? e * 0.38 : e * 0.72, z: 0.3, size: T ? 0.225 * u : 0.42 }, { who: 'duo', cell: 0, x: T ? -e * 0.28 : e * 0.5, z: 0.34, size: T ? 0.225 * u : 0.42 }] };
