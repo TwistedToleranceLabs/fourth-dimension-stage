@@ -215,7 +215,7 @@ typeReady.then(() => { regather(); drift(); });
    ------------------------------------------------------------------ */
 const canon = $('.canon');
 if (canon) {
-  const video = $('video', canon), canvas = $('canvas', canon), button = $('.pause', canon), N = 52, FW = 360, FH = 1080, LAG = 12;
+  const video = $('video', canon), canvas = $('canvas', canon), button = $('.pause', canon), N = 52, big = !matchMedia('(pointer: coarse)').matches, FW = big ? 576 : 432, FH = FW * 3, LAG = 12;
   let playing = !calm.matches, gl;
   const say = () => { button.textContent = playing ? 'Pause film' : 'Play film'; }; button.hidden = false; say();
   const VS = `#version 300 es
@@ -254,7 +254,7 @@ if (canon) {
         for (let k = 0; k < gone; k++) { head = (head + 1) % N; have = Math.min(have + 1, N); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, past, 0, head); gl.drawArrays(gl.TRIANGLES, 0, 3); }   // slow devices keep the same lag
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       }
-      const dpr = Math.min(devicePixelRatio || 1, 1.5), W = Math.round(canvas.clientWidth * dpr), H = Math.round(canvas.clientHeight * dpr); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; fresh = true; } if (!fresh) return;
+      const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(canvas.clientWidth * dpr), H = Math.round(canvas.clientHeight * dpr); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; fresh = true; } if (!fresh) return;
       const cols = clamp(Math.round(W / H * 3.1), 3, 5); gl.viewport(0, 0, W, H); gl.useProgram(show); gl.uniform1i(u.past, 1); gl.uniform1f(u.head, head); gl.uniform1f(u.have, have); gl.uniform1f(u.cols, cols); gl.uniform1f(u.ratio, W / cols / H); gl.uniform1f(u.time, seen); gl.uniform1f(u.line, 3 * dpr * cols / W);
       gl.drawArrays(gl.TRIANGLES, 0, 3); if (have > LAG * (cols - 1)) canon.classList.add('live');
     };
