@@ -63,7 +63,7 @@ main,.solid{position:relative}.solid{z-index:3;background:var(--ground);color:va
 /* the welcome, read by the light of both lamps */
 .welcome{font-size:clamp(27px,min(4.9vw,8.3svh),104px);line-height:1.1;font-weight:290;letter-spacing:-.012em;color:var(--dark);text-wrap:pretty}
 .live .welcome{position:absolute;left:var(--g);top:calc(var(--bar) + 4.5vh);width:min(62vw,13.4em);z-index:2}
-.live .welcome span{opacity:.13;transition:none}
+.live .welcome span{opacity:0;transition:none}
 /* without the stage: the photograph of it first, then the words */
 html:not(.live) .welcome{position:relative;background:#fff;padding:var(--gap) var(--g)}html:not(.live) [data-cue=hero]>.hold{position:relative;padding-top:100svh}html:not(.live) [data-cue=hero]>.hold>:is(.still,.cap){height:100svh;inset:0 0 auto}html:not(.live) [data-cue=hero]>.hold>.cap{height:var(--pit);top:calc(100svh - var(--pit))}
 @media(max-aspect-ratio:86/100){.live .welcome{width:auto;right:var(--g);top:calc(var(--bar) + 2.4vh);font-size:clamp(25px,min(8.6vw,4.9svh),64px);line-height:1.12}}

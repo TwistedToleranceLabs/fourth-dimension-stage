@@ -4,8 +4,8 @@
 // way every point on it faces. With those, a lamp can be moved after the photo was
 // taken. One hidden canvas does the lighting and hands each face its picture.
 import { program, texture, clamp, mix, ease } from './light.js';
+import { picture } from './show.js';
 
-const at = p => new URL('../' + p, import.meta.url).href;
 const FULL = `layout(location=0) in vec2 p; out vec2 uv; void main(){ uv = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
 const PACK = `in vec2 uv; out vec4 o; uniform sampler2D s; float g(vec2 c){ return texture(s,uv*.5+c).r; } void main(){ o = vec4(g(vec2(0)),g(vec2(.5,0)),g(vec2(0,.5)),g(vec2(.5))); }`;
 const FACE = `
@@ -36,8 +36,8 @@ export class Faces {
     this.tex = {};
   }
   load(id) {
-    return this.tex[id] ??= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = at(`img/faces/${id}.webp`); }).then(i => {
-      const gl = this.gl, n = i.naturalWidth / 2, raw = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, raw); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    return this.tex[id] ??= picture(`img/faces/${id}.webp`).then(i => {
+      const gl = this.gl, n = i.width / 2, raw = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, raw); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i);
       for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
       const t = texture(gl, n, n, gl.RGBA8, gl.LINEAR, 6), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);

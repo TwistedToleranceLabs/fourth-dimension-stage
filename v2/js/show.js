@@ -13,7 +13,13 @@ const small = hand && Math.min(screen.width, screen.height) < 700;
 const TEST = /[?&]lamps=on/.test(location.search);                    // for photographing the page on a machine without a graphics card
 const REC = 0.45;                                                     // seconds between the two lamps, more or less
 
-export const picture = src => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = no; i.src = at(src); });
+// Pictures are unpacked away from the page's own thread. The big ones used to stop everything for a tenth of a second or more.
+const element = src => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = no; i.src = src; });
+export const picture = async src => {
+  src = at(src);
+  try { const r = await fetch(src); if (r.ok) return await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none' }); } catch {}
+  return element(src);
+};
 
 const reel = document.createElement('div');                           // films have to be on the page to run on some phones
 reel.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1';
@@ -89,7 +95,7 @@ export class Show {
     return this.loading[name] ??= (async () => {
       const [feet, tall] = cast[name] || [0, 1], o = { feet, tall }, s = this.stage;
       if (name === 'poses') { o.cells = 4; o.rows = 4; } if (name === 'duo') o.cells = 2;
-      s.person(name, await picture('img/' + (name === 'film' ? 'film-still' : name) + '.webp'), o); this.dirty = true;
+      const pic = await picture('img/' + (name === 'film' ? 'film-still' : name) + '.webp'); const c = s.person(name, pic, o); s.refresh(c); if (name !== 'film' && !c.fresh) pic.close?.(); this.dirty = true;      // onto the graphics card now, before its scene begins
       const reel = { duo: 'duo', film: 'chronicle', lead: 'lead' }[name];
       if (reel) { this.reels[name] = () => { delete this.reels[name]; this.roll(name, film(`film/${reel}.mp4`, name !== 'lead'), { ...o, stacked: name !== 'film' }); }; this.movies(); }
     })().catch(() => {});

@@ -40,7 +40,7 @@ if ($('[data-face]')) {
   go.observe($('.wall') || $('[data-face]'));
 }
 
-/* ---------- the welcome: orange, then purple, then ink, as you read ---------- */
+/* ---------- the welcome: it arrives in orange, readable at once, then turns purple and ink as you read ---------- */
 function welcome() {
   const el = $('.welcome'), s = show.scenes.find(q => q.cue === 'hero'); if (!el || !s) return;
   const text = el.textContent.trim().split(/\s+/), read = document.createElement('span'); read.className = 'vh'; read.style.opacity = 1; read.textContent = text.join(' ');
@@ -50,8 +50,8 @@ function welcome() {
   s.move = (p, v) => {
     // on a phone the caption steps aside, so there is room to read
     const away = v.asp < 0.86 ? Math.min(1, Math.max(0, (p - 0.05) / 0.12)) : 0; cap.style.opacity = 1 - away; cap.style.visibility = away === 1 ? 'hidden' : '';
-    const q = (p - 0.36) / 0.5 * (words.length + 7); el.style.opacity = Math.min(1, Math.max(0, (p - 0.24) / 0.08));
-    words.forEach((w, i) => { const d = q - i, a = Math.min(1, Math.max(0.13, 0.13 + d / 1.2)), c = d < 2.4 ? O : d < 4.8 ? mixed(O, P, (d - 2.4) / 2.4) : mixed(P, D, Math.min(1, (d - 4.8) / 2.4)); w.style.opacity = a; w.style.color = `rgb(${c})`; });
+    const q = (p - 0.36) / 0.5 * (words.length + 7); el.style.opacity = p > 0.2 ? 1 : 0;
+    words.forEach((w, i) => { const d = q - i, a = Math.min(1, Math.max(0, (p - 0.23 - 0.07 * i / words.length) / 0.05)), c = d < 2.4 ? O : d < 4.8 ? mixed(O, P, (d - 2.4) / 2.4) : mixed(P, D, Math.min(1, (d - 4.8) / 2.4)); w.style.opacity = a; w.style.color = `rgb(${c})`; });
   };
 }
 
@@ -72,7 +72,7 @@ if ($('.bio')) { const go = () => open(location.hash.slice(1)); go(); addEventLi
 /* ---------- the week's classes ---------- */
 const sift = $('.sift');
 if (sift) {
-  const n = $('.count'), run = () => { const f = new FormData(sift), l = f.get('level'), d = f.get('day'); let k = 0; $$('.week > div').forEach(day => { let some = 0; $$('li', day).forEach(li => { const ok = (l === 'all' || li.dataset.l === l) && (d === 'all' || day.dataset.d === d); li.hidden = !ok; some += ok; }); day.hidden = !some && d !== 'all'; if (d !== 'all') day.hidden = day.dataset.d !== d; k += some; }); n.textContent = k === 0 ? 'Nothing at that level on that day. Try another.' : k === 1 ? '1 class' : k + ' classes'; };
+  const n = $('.count'), run = () => { const f = new FormData(sift), l = f.get('level'), d = f.get('day'); let k = 0; $$('.week > div').forEach(day => { let some = 0; $$('li', day).forEach(li => { const ok = (l === 'all' || li.dataset.l === l) && (d === 'all' || day.dataset.d === d); li.hidden = !ok; some += ok; }); day.hidden = !some && d !== 'all'; if (d !== 'all') day.hidden = day.dataset.d !== d; k += some; }); n.textContent = k === 0 ? 'No classes match. Try another day or level.' : k === 1 ? '1 class' : k + ' classes'; };
   sift.addEventListener('change', run); run();
 }
 
