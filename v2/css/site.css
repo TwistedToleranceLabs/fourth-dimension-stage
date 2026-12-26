@@ -75,7 +75,7 @@ html:not(.live) .welcome{position:relative;background:#fff;padding:var(--gap) va
 .live .lines>*{position:absolute;left:0;top:0;width:100%;opacity:0;transition:opacity .35s;pointer-events:none;text-wrap:balance}.live .lines>.on{opacity:1;pointer-events:auto;transition:opacity .5s .3s}
 .lines a{display:inline-block;font-size:19px;letter-spacing:0;margin-top:1.1em;line-height:1.3}.lines small{display:block;font-size:18px;font-weight:460;letter-spacing:0;color:var(--soft);margin-top:.9em;line-height:1.3}
 @media(max-aspect-ratio:86/100){[data-cue=rehearsal] .lines{width:auto;right:var(--g);font-size:clamp(26px,7.7vw,48px);top:calc(var(--bar) + 3.4vh)}}
-@media(max-height:700px) and (max-aspect-ratio:86/100){.live [data-cue=rehearsal] .lines{font-size:23px;top:calc(var(--bar) + 2vh)}.live .lines a{margin-top:.6em;font-size:18px}}@media(max-height:560px) and (min-aspect-ratio:86/100){.live [data-cue=rehearsal] .lines{font-size:24px}}
+@media(max-height:700px) and (max-aspect-ratio:86/100){.live [data-cue=rehearsal] .lines{font-size:23px;top:calc(var(--bar) + 2vh)}.live .lines a{margin-top:.6em;font-size:18px}}@media(max-height:800px) and (min-aspect-ratio:3/2){.live [data-cue=rehearsal] .lines{font-size:33px;top:calc(var(--bar) + 4vh)}}@media(max-height:560px) and (min-aspect-ratio:86/100){.live [data-cue=rehearsal] .lines{font-size:24px}}
 
 /* the logo's clock hands, turned back as the shows go by */
 .clock{position:absolute;left:var(--g);bottom:calc((var(--pit) - 104px)/2);width:104px;height:104px;z-index:2;color:var(--purple)}.clock g{transform-origin:0 0}
