@@ -331,7 +331,7 @@ const picks = $$('.pick input');
 const sift = () => {
   const lv = $('[name=level]:checked').value, dy = $('[name=day]:checked').value; let n = 0;
   $$('.week section').forEach(s => { let any = false; $$('li', s).forEach(li => { const ok = (lv === 'All' || li.dataset.level === lv) && (dy === 'All' || s.dataset.day === dy); li.hidden = !ok; if (ok) { any = true; n++; } }); s.hidden = !any; });
-  $('#count').textContent = n ? `${n} ${n === 1 ? 'class' : 'classes'}` : 'No classes match. Try another day or level.';
+  $('#count').textContent = n ? `${n} ${n === 1 ? 'class' : 'classes'}` : 'Nothing at that level on that day. Try another.';
 };
 picks.forEach(p => p.addEventListener('change', sift));
 
