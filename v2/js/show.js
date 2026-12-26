@@ -114,6 +114,8 @@ export class Show {
     v.addEventListener('loadeddata', () => { go(); if (name !== 'lead' && !this.still && (needs[this.cur?.cue] || []).includes(name)) v.play().catch(() => {}); });
     v.addEventListener('error', () => { if (v.src.startsWith('blob:')) { v.src = v.dataset.src; return; } if (photo) { S.free(S.cast[name]); S.cast[name] = photo; photo = null; } delete this.films[name]; });
   }
+  // Everyone in this scene has arrived, and whoever should be moving is moving.
+  cast() { return (needs[this.cur.cue] || []).every(n => this.stage.cast[n] && (this.still || !{ duo: 1, film: 1 }[n] || navigator.connection?.saveData || this.films[n]?.used)); }
   ready(s) { return (needs[s.cue] || []).every(n => this.stage.cast[n]); }
 
   go(s) {
@@ -125,6 +127,7 @@ export class Show {
   start() { const f = now => { if (this.dead) return; requestAnimationFrame(f); this.frame(now); }; requestAnimationFrame(f); }
 
   frame(now) {
+    if (this.shut && root.classList.contains('lit') && this.cast()) return;      // set and waiting behind the curtain: leave the machine to the opening
     const raw = (now - this.last) / 1000 || 0.016, dt = Math.min(0.05, raw), H = innerHeight, y = scrollY; this.last = now;
     let best = null, most = 1;
     for (const s of this.scenes) {

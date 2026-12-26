@@ -19,6 +19,30 @@ hush?.addEventListener('click', () => rest(!held));
 const reels = new IntersectionObserver(es => es.forEach(({ target: v, isIntersecting: on }) => { if (on && !still()) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); }), { rootMargin: '10% 0px' });
 $$('.photo video').forEach(v => reels.observe(v));
 
+/* ---------- the opening: the curtain waits for the name, and for the stage, but never long ---------- */
+const curtain = (() => {
+  const el = $('.opening'), me = { up: true, lamps() {} }; if (!el) return me; if (!root.classList.contains('dark')) { el.remove(); return me; }
+  me.up = false; const hints = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll'];
+  const gone = () => { root.classList.remove('dark'); el.remove(); ahead(); };
+  const begin = () => { if (me.up) return; me.up = true; hints.forEach(h => removeEventListener(h, raise)); el.style.pointerEvents = 'none'; me.lamps(); setTimeout(gone, 1200); };
+  const raise = () => { if (!me.up) { el.classList.add('up'); begin(); } };
+  // both lamps come up as the curtain leaves the floor
+  me.lamps = () => { if (show) show.shut = false; if (me.lit || !show?.cur || !root.classList.contains('lit')) return; me.lit = true; show.age = 0; show.mx = 1.5; };
+  el.addEventListener('animationstart', e => { if (e.target === el && e.animationName === 'lift') begin(); });      // its own four seconds are over
+  hints.forEach(h => addEventListener(h, raise, { passive: true }));
+  if (el.getAnimations?.()[0]?.currentTime > 4000) begin();
+  const last = el.querySelector('div:last-child>i:last-child'), named = Promise.all((last?.getAnimations?.() || []).slice(0, 1).map(a => a.finished)).catch(() => {});
+  const set = () => !$('.scene.first') || !root.classList.contains('live') || root.classList.contains('lit') && show?.cur && show.cast();
+  const wait = () => { if (me.up) return; set() ? raise() : setTimeout(wait, 40); };
+  named.then(() => setTimeout(wait, 160));
+  return me;
+})();
+// While someone looks at the first scene, quietly fetch the pictures for the ones below it.
+function ahead() {
+  if (navigator.connection?.saveData) return; const later = window.requestIdleCallback || (f => setTimeout(f, 400));
+  later(async () => { const { needs } = await import('./cues.js'), names = new Set((show?.scenes || []).flatMap(s => needs[s.cue] || [])); for (const n of names) if (n !== 'film') await fetch(new URL(`../img/${n}.webp`, import.meta.url), { priority: 'low' }).then(r => r.blob()).catch(() => {}); });
+}
+
 /* ---------- the stage, the headings and the faces ---------- */
 const letters = fetch(new URL('../data/type.json', import.meta.url)).then(r => r.json()).then(j => new Letters(j));
 letters.then(async L => { if ($('.T')) (await import('./title.js')).titles(L, still); }).catch(() => root.classList.remove('js'));
@@ -29,7 +53,7 @@ if (root.classList.contains('live') && $('.scene')) {
     show = new Show(canvas, L); show.paused = held; show.tired = () => rest(true); welcome(); clock(); await settled(show.stage.gl);
     if ($('[data-cue=rehearsal]')) (await import('./rehearsal.js')).rehearsal(show);
     if ($('[data-cue=taps]')) (await import('./trade.js')).trade(show);
-    show.start(); window.show = show;
+    show.start(); window.show = show; show.shut = !curtain.up; if (curtain.up) curtain.lamps();
   }).catch(e => { root.classList.remove('live', 'lit'); $('#stage')?.remove(); console.info('The stage could not be lit, so here are the photographs.', e); });
 }
 if ($('[data-face]')) {
