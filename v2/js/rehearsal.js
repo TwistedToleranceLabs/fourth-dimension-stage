@@ -1,5 +1,5 @@
 // The first rehearsal, September 2022, pulled out through time as you scroll.
-import { clamp, mix, ease, span } from './light.js';
+import { clamp, mix, ease, span, settled } from './light.js';
 import { Sculpture } from './sculpture.js';
 
 const at = p => new URL('../' + p, import.meta.url).href;
@@ -24,7 +24,7 @@ export function rehearsal(show) {
     if (asked) return; asked = true;
     const size = matchMedia('(pointer: coarse)').matches ? '-s' : '';
     Promise.all([fetch(at(`data/rehearsal${size}.json`)).then(r => r.json()), fetch(at(`data/rehearsal${size}.bin`)).then(r => r.arrayBuffer()), show.need('lead')])
-      .then(([j, b]) => { S = new Sculpture(show.stage); S.load(j, b); show.dirty = true; }).catch(() => {});
+      .then(async ([j, b]) => { const made = new Sculpture(show.stage); await settled(show.stage.gl); made.load(j, b); S = made; show.dirty = true; }).catch(() => {});
   };
   s.move = p => lines.forEach(l => l.el.classList.toggle('on', p >= l.a && p <= l.b));
   show.extra.rehearsal = (v, up) => {

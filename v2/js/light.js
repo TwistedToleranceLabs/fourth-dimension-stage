@@ -19,25 +19,38 @@ export const span = (x, a, b) => clamp((x - a) / (b - a));
 
 /* ---------- small helpers ---------- */
 
+// Getting a program ready can take seconds on Windows. It is asked for here, and nobody waits for the answer:
+// `await settled(gl)` before the first use and the page stays free to scroll. Used sooner, it simply waits.
+const waiting = new WeakMap();
 export function program(gl, vert, frag) {
   const make = (type, src) => {
     const s = gl.createShader(type);
     gl.shaderSource(s, '#version 300 es\nprecision highp float;\nprecision highp int;\n' + src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     return s;
   };
-  const p = gl.createProgram();
-  gl.attachShader(p, make(gl.VERTEX_SHADER, vert));
-  gl.attachShader(p, make(gl.FRAGMENT_SHADER, frag));
+  const p = gl.createProgram(), both = [make(gl.VERTEX_SHADER, vert), make(gl.FRAGMENT_SHADER, frag)];
+  for (const s of both) gl.attachShader(p, s);
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-  const u = {};
-  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
-    const { name } = gl.getActiveUniform(p, i);
-    u[name.replace('[0]', '')] = gl.getUniformLocation(p, name);
+  let u; const me = { p, get u() {
+    if (u) return u;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error([...both.map(s => gl.getShaderInfoLog(s)), gl.getProgramInfoLog(p)].filter(Boolean).join('\n'));
+    u = {};
+    for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
+      const { name } = gl.getActiveUniform(p, i);
+      u[name.replace('[0]', '')] = gl.getUniformLocation(p, name);
+    }
+    return u;
+  } };
+  if (!waiting.has(gl)) waiting.set(gl, []); waiting.get(gl).push(me);
+  return me;
+}
+export async function settled(gl) {
+  const list = waiting.get(gl) || [], ext = gl.getExtension('KHR_parallel_shader_compile');
+  for (const q of list.splice(0)) {
+    while (ext && !gl.isContextLost() && !gl.getProgramParameter(q.p, ext.COMPLETION_STATUS_KHR)) await new Promise(r => setTimeout(r, 16));
+    q.u;
   }
-  return { p, u };
 }
 
 export function texture(gl, w, h, format, filter, levels = 1) {
@@ -192,8 +205,8 @@ vec2 lamps(vec3 W, float blur, bool people){
   return r*vec2(L[0].w,L[1].w);
 }
 vec3 bulb(vec3 W, vec3 n){ vec3 v = vec3(ghost.x,ghost.y,ghost.z)-W; float d = dot(v,v); return vec3(1.,.93,.88)*ghost.w*max(0.,dot(n,normalize(v)))*.018/(d+.012); }
-vec3 wall(vec2 s, float blur, bool people){
-  vec3 W = vec3(s,0.); vec2 l = lamps(W,blur,people); vec3 c = light(l.x,l.y);
+vec3 wall(vec2 s, vec2 l, float blur){            // l: what the lamps bring here
+  vec3 W = vec3(s,0.), c = light(l.x,l.y);
   if(film>.001){ vec2 q = (s-fr.xy)/fr.zw*.5+.5; vec3 f = DARK; if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.) f = textureLod(tf,vec2(q.x,1.-q.y),blur*30.).rgb; c = min(vec3(1.), mix(DARK,f,film)+ORANGE*l.x+PURPLE*l.y); }
   return c+bulb(W,vec3(0,0,1));
 }
@@ -212,11 +225,13 @@ vec4 person(int i, vec3 cam, vec2 s, bool mirror){
 }
 void main(){
   vec2 s = vec2((uv.x-.5)*asp, uv.y-ff); vec3 cam = vec3(0.,H,C), c; float edge = pit-ff;
-  if(s.y>=0.) c = wall(s,0.,true);
+  // The lamps are worked out in one place for wall and floor, and once more for the reflection: written out
+  // for each case, this took Windows computers twice as long to get ready.
+  float y = max(s.y,edge), t = H/(H-min(y,0.)); vec3 W = s.y>=0. ? vec3(s,0.) : vec3(s.x*t,0.,C*(1.-t)); vec2 l = s.y>=edge-.014 ? lamps(W,0.,true) : vec2(0.);
+  if(s.y>=0.) c = wall(s,l,0.);
   else if(s.y>=edge-.014){
-    float y = max(s.y,edge), t = H/(H-y); vec3 W = vec3(s.x*t,0.,C*(1.-t)); vec2 l = lamps(W,0.,true);
     c = light(l.x,l.y)*mix(vec3(1.),vec3(.9,.88,.92),.8); vec2 r = vec2(s.x,-y);
-    float f = shine*(.55+.45*smoothstep(-.02,edge,y)); c = mix(c, wall(r,.05,false), f*.55); if(film>.001) c = mix(c, wall(r,.02,false)*.55, film);
+    float f = shine*(.55+.45*smoothstep(-.02,edge,y)); float rb = film>.001?.02:.05; vec3 rw = wall(r,lamps(vec3(r,0.),rb,false),rb); c = mix(mix(c,rw,f*.55), rw*.55, film);
     for(int i=2;i>=0;i--){ vec4 q = person(i,cam,vec2(s.x,y),true); c = mix(c,q.rgb,q.a*f*.75); }
     c += bulb(W,vec3(0,1,0));
     if(s.y<edge) c = c*.42;                       // the lip of the stage

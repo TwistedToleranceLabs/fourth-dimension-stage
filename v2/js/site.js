@@ -1,5 +1,5 @@
 // Fourth Dimension Tap Company
-import { Letters } from './light.js';
+import { Letters, settled } from './light.js';
 
 const root = document.documentElement, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -26,7 +26,7 @@ letters.then(async L => { if ($('.T')) (await import('./title.js')).titles(L, st
 if (root.classList.contains('live') && $('.scene')) {
   Promise.all([import('./show.js'), letters]).then(async ([{ Show }, L]) => {
     const canvas = document.createElement('canvas'); canvas.id = 'stage'; canvas.ariaHidden = 'true'; document.body.prepend(canvas);
-    show = new Show(canvas, L); show.paused = held; show.tired = () => rest(true); welcome(); clock();
+    show = new Show(canvas, L); show.paused = held; show.tired = () => rest(true); welcome(); clock(); await settled(show.stage.gl);
     if ($('[data-cue=rehearsal]')) (await import('./rehearsal.js')).rehearsal(show);
     if ($('[data-cue=taps]')) (await import('./trade.js')).trade(show);
     show.start(); window.show = show;
@@ -42,7 +42,7 @@ if ($('[data-face]')) {
 
 /* ---------- the welcome: it arrives in orange, readable at once, then turns purple and ink as you read ---------- */
 function welcome() {
-  const el = $('.welcome'), s = show.scenes.find(q => q.cue === 'hero'); if (!el || !s) return;
+  const el = $('.welcome'), s = show.scenes.find(q => q.cue === 'hero'); if (!el || !s) return; el.style.opacity = 0;
   const text = el.textContent.trim().split(/\s+/), read = document.createElement('span'); read.className = 'vh'; read.style.opacity = 1; read.textContent = text.join(' ');
   const words = text.map(w => { const i = document.createElement('span'); i.textContent = w; return i; }), line = document.createElement('div'); line.ariaHidden = 'true'; words.forEach((w, i) => line.append(...(i ? [' ', w] : [w]))); el.replaceChildren(read, line);
   const mixed = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), O = [226, 104, 52], P = [142, 100, 160], D = [18, 10, 22];

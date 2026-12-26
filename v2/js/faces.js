@@ -3,7 +3,7 @@
 // Each portrait file holds four gray pictures: the photograph, its outline, and which
 // way every point on it faces. With those, a lamp can be moved after the photo was
 // taken. One hidden canvas does the lighting and hands each face its picture.
-import { program, texture, clamp, mix, ease } from './light.js';
+import { program, settled, texture, clamp, mix, ease } from './light.js';
 import { picture } from './show.js';
 
 const FULL = `layout(location=0) in vec2 p; out vec2 uv; void main(){ uv = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
@@ -33,10 +33,10 @@ export class Faces {
     this.pack = program(gl, FULL, PACK); this.face = program(gl, FULL, FACE);
     const q = this.quad = gl.createVertexArray(); gl.bindVertexArray(q); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    this.tex = {};
+    this.tex = {}; this.ready = settled(gl);
   }
   load(id) {
-    return this.tex[id] ??= picture(`img/faces/${id}.webp`).then(i => {
+    return this.tex[id] ??= Promise.all([picture(`img/faces/${id}.webp`), this.ready]).then(([i]) => {
       const gl = this.gl, n = i.width / 2, raw = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, raw); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i);
       for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
