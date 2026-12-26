@@ -1,5 +1,6 @@
 // Fourth Dimension Tap Company
 import { Letters, settled } from './light.js';
+import { place, shadow, sound } from './steps.js';
 
 const root = document.documentElement, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -21,20 +22,25 @@ $$('.photo video').forEach(v => reels.observe(v));
 
 /* ---------- the opening: the curtain waits for the name, and for the stage, but never long ---------- */
 const curtain = (() => {
-  const el = $('.opening'), me = { up: true, lamps() {} }; if (!el) return me; if (!root.classList.contains('dark')) { el.remove(); return me; }
+  const el = $('.opening'), me = { up: true, lamps() {}, again() {}, clock: () => null }; if (!el) return me; if (!root.classList.contains('dark')) { el.remove(); return me; }
+  let zero = performance.now() - (el.getAnimations?.()[0]?.currentTime || 0); me.clock = () => el.isConnected ? (performance.now() - zero) / 1000 : null;
   me.up = false; const hints = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll'];
   const gone = () => { root.classList.remove('dark'); el.remove(); ahead(); };
   const begin = () => { if (me.up) return; me.up = true; hints.forEach(h => removeEventListener(h, raise)); el.style.pointerEvents = 'none'; me.lamps(); setTimeout(gone, 1200); };
-  const raise = () => { if (!me.up) { el.classList.add('up'); begin(); } };
+  const raise = e => { if (!me.up && !e?.target?.closest?.('.hear')) { el.classList.add('up'); begin(); } };
   // both lamps come up as the curtain leaves the floor
-  me.lamps = () => { if (show) show.shut = false; if (me.lit || !show?.cur || !root.classList.contains('lit')) return; me.lit = true; show.age = 0; show.mx = 1.5; };
+  me.lamps = () => { if (show) { show.shut = false; const v = show.films.duo; if (v?.used && show.cur?.cue === 'hero') { v.currentTime = place(me.clock() + 0.04); v.play().catch(() => {}); } }      // and she is dancing the same step in front of it as she was behind it
+    if (me.lit || !show?.cur || !root.classList.contains('lit')) return; me.lit = true; show.age = 0; show.mx = 1.5; };
   el.addEventListener('animationstart', e => { if (e.target === el && e.animationName === 'lift') begin(); });      // its own four seconds are over
   hints.forEach(h => addEventListener(h, raise, { passive: true }));
   if (el.classList.contains('up') || el.getAnimations?.()[0]?.currentTime > 4000) begin();      // someone tapped before this arrived, or the four seconds are over
-  const last = el.querySelector('div:last-child>i:last-child'), named = Promise.all((last?.getAnimations?.() || []).slice(0, 1).map(a => a.finished)).catch(() => {});
+  shadow(el, me.clock).catch(() => {});
+  const last = el.querySelector('.name div:last-child>i:last-child').getAnimations?.()[0]; let run = 0;
   const set = () => !$('.scene.first') || !root.classList.contains('live') || root.classList.contains('lit') && show?.cur && show.cast();
-  const wait = () => { if (me.up) return; set() ? raise() : setTimeout(wait, 40); };
-  named.then(() => setTimeout(wait, 160));
+  const wait = mine => { if (me.up || mine !== run) return; set() ? raise() : setTimeout(wait, 40, mine); };
+  const named = () => { const mine = ++run; Promise.resolve(last?.finished).catch(() => {}).then(() => setTimeout(wait, 160, mine)); }; named();
+  // someone asked to hear it: from the top, with sound
+  me.again = () => { if (me.up) return; el.getAnimations({ subtree: true }).forEach(a => { a.currentTime = 0; a.play(); }); zero = performance.now(); named(); };
   return me;
 })();
 // While someone looks at the first scene, quietly fetch the pictures for the ones below it.
@@ -62,6 +68,16 @@ if ($('[data-face]')) {
     $$('.lamps button').forEach(b => b.addEventListener('click', () => { const k = b.dataset.lamp, other = k === 'o' ? 'p' : 'o'; on[k] = !on[k]; if (!on.o && !on.p) on[other] = true; $$('.lamps button').forEach(q => q.setAttribute('aria-pressed', on[q.dataset.lamp])); grid.classList.toggle('no-o', !on.o); grid.classList.toggle('no-p', !on.p); w.lamps(on.o ? 1 : 0, on.p ? 1 : 0); }));
   }).catch(() => {}); }, { rootMargin: '80% 0px' });
   go.observe($('.wall') || $('[data-face]'));
+}
+
+/* ---------- her taps, for anyone who wants to hear them ---------- */
+const tone = $('.tone'), hear = $('.hear');
+if (tone && (window.AudioContext || window.webkitAudioContext) && !calm.matches && root.classList.contains('live')) {
+  const near = () => show?.cur?.cue === 'hero' && !document.hidden, film = () => { const v = show?.films.duo; return v?.used && !v.paused && !v.seeking && near() ? v.currentTime : null; };
+  const taps = sound(() => { const t = curtain.up ? null : curtain.clock(); return t === null ? film() : place(t); }, () => curtain.up ? 1 - Math.min(1, Math.max(0, (scrollY / innerHeight - 0.5) / 0.7)) : 1);
+  const set = on => { taps.set(on); tone.setAttribute('aria-pressed', on); tone.setAttribute('aria-label', on ? 'Turn the taps off' : 'Hear the dancer’s taps'); tone.title = tone.ariaLabel; };
+  tone.hidden = false; tone.addEventListener('click', () => { set(!taps.on); if (taps.on && scrollY > innerHeight * 0.6) scrollTo({ top: 0, behavior: 'smooth' }); });
+  if (hear && !curtain.up) { hear.classList.add('on'); hear.addEventListener('click', e => { e.stopPropagation(); hear.classList.remove('on'); set(true); curtain.again(); taps.again(); }); }
 }
 
 /* ---------- the welcome: it arrives in orange, readable at once, then turns purple and ink as you read ---------- */
