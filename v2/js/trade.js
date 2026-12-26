@@ -35,7 +35,7 @@ export function trade(show) {
     if (!wake()) return; touched = true; const now = performance.now() / 1000;
     if (!you.length) { box.replaceChildren(); began = now; }
     const t = now - began; if (t > SPAN) return;
-    you.push([t, foot]); tap(0, foot, 1, you.length % 4 === 0); step('you', foot); mark('you', t); turn('you'); clearTimeout(quiet); quiet = setTimeout(answer, t > SPAN - 0.4 ? 300 : 1050); say.textContent = 'Keep going, or stop and we’ll answer.';
+    you.push([t, foot]); tap(0, foot, 1, you.length % 4 === 0); step('you', foot); mark('you', t); turn('you'); clearTimeout(quiet); quiet = setTimeout(answer, t > SPAN - 0.4 ? 300 : 1050); say.textContent = 'Keep going. When you rest, we’ll answer.';
   };
   // Give the phrase back, open up the long gaps, and finish it.
   const answer = () => {
@@ -48,7 +48,7 @@ export function trade(show) {
     busy = true; turn('us'); say.textContent = 'Our turn.'; const start = loud && ctx ? ctx.currentTime + 0.12 : 0;
     if (loud) out.forEach(([t, f, h]) => tap(start + t, f, 0.95, h)); box.querySelectorAll('.us').forEach(i => i.remove());
     out.forEach(([t, f, h]) => plan.push(setTimeout(() => { step('us', f, h); mark('us', t); }, (t + 0.12) * 1000)));
-    plan.push(setTimeout(() => { busy = false; plan = []; turn('you'); say.textContent = touched ? 'Your turn again.' : 'Your turn. Tap out a rhythm, then stop.'; }, (out[out.length - 1][0] + 0.9) * 1000));
+    plan.push(setTimeout(() => { busy = false; plan = []; turn('you'); say.textContent = touched ? 'Your turn again.' : 'Your turn. Tap out a rhythm, then rest.'; }, (out[out.length - 1][0] + 0.9) * 1000));
   };
   pads.forEach((b, i) => { b.addEventListener('pointerdown', e => { e.preventDefault(); hit(i); b.classList.add('down'); }); b.addEventListener('click', e => { if (e.detail === 0) hit(i); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(k, () => b.classList.remove('down')); });
   addEventListener('keydown', e => { if (!on || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /^(input|textarea|select)$/i.test(e.target.tagName)) return; const i = { f: 0, d: 0, j: 1, k: 1 }[e.key.toLowerCase()]; if (i === undefined) return; hit(i); pads[i].classList.add('down'); setTimeout(() => pads[i].classList.remove('down'), 90); });
