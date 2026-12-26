@@ -72,7 +72,7 @@ if ($('.bio')) { const go = () => open(location.hash.slice(1)); go(); addEventLi
 /* ---------- the week's classes ---------- */
 const sift = $('.sift');
 if (sift) {
-  const n = $('.count'), run = () => { const f = new FormData(sift), l = f.get('level'), d = f.get('day'); let k = 0; $$('.week > div').forEach(day => { let some = 0; $$('li', day).forEach(li => { const ok = (l === 'all' || li.dataset.l === l) && (d === 'all' || day.dataset.d === d); li.hidden = !ok; some += ok; }); day.hidden = !some && d !== 'all'; if (d !== 'all') day.hidden = day.dataset.d !== d; k += some; }); n.textContent = k === 0 ? 'No classes match. Try another day or level.' : k === 1 ? '1 class' : k + ' classes'; };
+  const n = $('.count'), run = () => { const f = new FormData(sift), l = f.get('level'), d = f.get('day'); let k = 0; $$('.week > div').forEach(day => { let some = 0; $$('li', day).forEach(li => { const ok = (l === 'all' || li.dataset.l === l) && (d === 'all' || day.dataset.d === d); li.hidden = !ok; some += ok; }); day.hidden = !some && d !== 'all'; if (d !== 'all') day.hidden = day.dataset.d !== d; k += some; }); n.textContent = k === 0 ? 'Nothing at that level on that day. Try another.' : k === 1 ? '1 class' : k + ' classes'; };
   sift.addEventListener('change', run); run();
 }
 
