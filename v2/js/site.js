@@ -30,7 +30,7 @@ const curtain = (() => {
   me.lamps = () => { if (show) show.shut = false; if (me.lit || !show?.cur || !root.classList.contains('lit')) return; me.lit = true; show.age = 0; show.mx = 1.5; };
   el.addEventListener('animationstart', e => { if (e.target === el && e.animationName === 'lift') begin(); });      // its own four seconds are over
   hints.forEach(h => addEventListener(h, raise, { passive: true }));
-  if (el.getAnimations?.()[0]?.currentTime > 4000) begin();
+  if (el.classList.contains('up') || el.getAnimations?.()[0]?.currentTime > 4000) begin();      // someone tapped before this arrived, or the four seconds are over
   const last = el.querySelector('div:last-child>i:last-child'), named = Promise.all((last?.getAnimations?.() || []).slice(0, 1).map(a => a.finished)).catch(() => {});
   const set = () => !$('.scene.first') || !root.classList.contains('live') || root.classList.contains('lit') && show?.cur && show.cast();
   const wait = () => { if (me.up) return; set() ? raise() : setTimeout(wait, 40); };
